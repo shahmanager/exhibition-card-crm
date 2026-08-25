@@ -21,6 +21,7 @@
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { clearCardDeskBrowserState } from '@/lib/auth/login-browser-state';
 import { loginDestination } from '@/lib/auth/login-navigation';
 
 /**
@@ -69,10 +70,20 @@ function LoginForm() {
 
       const next = params.get('next');
       const role = data?.role ?? data?.user?.role;
+      const verified = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (!verified.ok) {
+        setError('Signed in, but the browser did not save the session. Allow cookies for this site and try again.');
+        return;
+      }
+
+      await clearCardDeskBrowserState({
+        serviceWorker: 'serviceWorker' in navigator ? navigator.serviceWorker : undefined,
+        cacheStorage: 'caches' in window ? window.caches : undefined,
+      });
       // A document navigation forces the next request to carry the new cookie. The
       // App Router can otherwise reuse the pre-login middleware redirect and leave a
       // successfully authenticated user looking at this form.
-      window.location.assign(loginDestination(next, role === 'manager' ? 'manager' : 'collector'));
+      window.location.replace(loginDestination(next, role === 'manager' ? 'manager' : 'collector'));
     } catch {
       // fetch() only rejects on a network-level failure, so this really is "no
       // connection" rather than a rejected login. Say that, not "something went wrong".
@@ -100,7 +111,6 @@ function LoginForm() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ramesh"
               autoComplete="name"
               autoCapitalize="words"
               autoFocus
@@ -118,7 +128,6 @@ function LoginForm() {
               inputMode="text"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••"
               autoComplete="current-password"
               required
               className="mt-2 h-12 w-full rounded-control bg-surface-2 px-4 text-body text-text
