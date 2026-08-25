@@ -38,11 +38,13 @@ npx wrangler secret put BOOTH_PASSWORD
 
 ## Exhibition capacity and retention
 
-The important practical ceiling is KV's 1,000 writes/day on Free. A lead with
-one card image and one voice note uses two writes, so plan for roughly 500 such
-leads/day. Structured CRM rows remain in D1; temporary media expires after seven
-days. Upgrade only if Cloudflare reports that the free quota is actually stopping
-captures.
+KV allows 1,000 writes/day on Free. A lead with one card image and one voice note
+uses two writes, so storage permits roughly 500 such leads/day. With the supplied
+Gemini limits, a fully processed photo + voice lead uses two primary-model calls
+and one secondary-model call, so plan around 250 fully AI-processed leads/day.
+Card extraction and audio transcription use different quota pools concurrently.
+Structured CRM rows remain in D1; temporary media expires after seven days.
+Upgrade only if a measured free quota is actually stopping captures.
 
 ## Goal 2 client configuration
 

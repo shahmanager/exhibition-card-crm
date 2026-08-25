@@ -37,6 +37,16 @@ export function getModelId(): string {
   return getModelIds()[0];
 }
 
+export function getModelIdsForOperation(operationName: string): string[] {
+  const modelIds = getModelIds();
+  // Card extraction and audio transcription start concurrently. Put audio on the
+  // secondary model first so one lead does not spend both RPM/RPD slots from the
+  // same quota pool. Either model remains the other's transient-error fallback.
+  return operationName === 'transcribeAudioNote' && modelIds.length > 1
+    ? [modelIds[1], modelIds[0]]
+    : modelIds;
+}
+
 export function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -64,7 +74,7 @@ export async function executeAiCall<T>(
   callFn: (ai: GoogleGenAI, modelId: string) => Promise<{ result: T; usage?: AICallUsage }>
 ): Promise<{ result: T; usage?: AIUsageStats }> {
   const ai = getAiClient();
-  const modelIds = getModelIds();
+  const modelIds = getModelIdsForOperation(operationName);
   const attemptsPerModel = 2;
   let lastError: any = null;
 
