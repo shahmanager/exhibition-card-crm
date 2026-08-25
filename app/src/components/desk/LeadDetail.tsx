@@ -1,0 +1,502 @@
+'use client';
+
+/**
+ * Lead detail — full interactive view.
+ *
+ * Every extraction field is editable inline in one tap (InlineField).
+ * Handles all four data states:
+ *   - PENDING  → skeleton overlay + "Reading card…"
+ *   - FAILED   → card photo + note + error + Retry button
+ *   - DONE     → full detail with all fields
+ *   - null fields (forever, if extraction failed partially) → inline placeholders
+ *
+ * Photo is zoomable (native <dialog> lightbox — no extra library).
+ * The original note, English translation, and AI structured read are visually
+ * distinguished (font style, label colour) so the manager knows what they wrote vs
+ * what the AI said.
+ *
+ * Nothing sends automatically. "Draft follow-up" is handled in ActionButtons.
+ */
+
+import { useState, useCallback } from 'react';
+import { ZoomIn, RefreshCw, AlertCircle, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import type { Lead, PipelineStage } from '@/types';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { TemperaturePill } from '@/components/ui/temperature-pill';
+import { InlineField } from '@/components/desk/InlineField';
+import { PipelineSteps } from '@/components/desk/PipelineSelector';
+import { ActivityTimeline } from '@/components/desk/ActivityTimeline';
+import { ActionButtons } from '@/components/desk/ActionButtons';
+import { displayName, relativeTime, absoluteTime } from '@/lib/format';
+import { cn } from '@/lib/utils';
+
+/** Handles PATCH /api/leads/[id] for a single field. */
+async function patchLead(id: string, patch: Record<string, unknown>): Promise<void> {
+  const res = await fetch(`/api/leads/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
+    throw new Error(err.message ?? `HTTP ${res.status}`);
+  }
+}
+
+export function LeadDetail({ initialLead }: { initialLead: Lead }) {
+  const [lead, setLead] = useState<Lead>(initialLead);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+
+  // Typed patch helpers
+  const patchExtraction = useCallback(
+    async (field: string, value: string) => {
+      await patchLead(lead.id, { extraction: { ...lead.extraction, [field]: value || null } });
+      setLead((prev) => ({
+        ...prev,
+        extraction: prev.extraction
+          ? { ...prev.extraction, [field]: value || null }
+          : null,
+      }));
+    },
+    [lead.id, lead.extraction],
+  );
+
+  async function handleStageChange(stage: PipelineStage) {
+    await patchLead(lead.id, { stage });
+    setLead((prev) => ({ ...prev, stage }));
+  }
+
+  async function handleRetry() {
+    setRetrying(true);
+    setRetryError(null);
+    try {
+      const res = await fetch(`/api/leads/${lead.id}/retry`, { method: 'POST' });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
+        throw new Error(err.message);
+      }
+      setLead((prev) => ({ ...prev, processingStatus: 'PROCESSING', processingError: null }));
+    } catch (err) {
+      setRetryError(err instanceof Error ? err.message : 'Retry failed');
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  async function handleAddNote(body: string) {
+    const res = await fetch(`/api/leads/${lead.id}/activities`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
+      throw new Error(err.message);
+    }
+    const activity = await res.json();
+    setLead((prev) => ({
+      ...prev,
+      activities: [...prev.activities, activity],
+    }));
+  }
+
+  const isPending =
+    lead.processingStatus === 'PENDING' || lead.processingStatus === 'PROCESSING';
+  const isFailed = lead.processingStatus === 'FAILED';
+  const cardImageAsset = lead.assets.find((a) => a.kind === 'CARD_IMAGE');
+  const cardImageUrl = (cardImageAsset as (typeof cardImageAsset & { signedUrl?: string }) | undefined)?.signedUrl;
+
+  const name = displayName(lead.extraction?.fullName);
+
+  return (
+    <div className="space-y-6 pb-16">
+      {/* ── Back nav ── */}
+      <div>
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2 text-body text-text-muted hover:text-text transition-colors duration-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-control"
+        >
+          <ArrowLeft size={16} strokeWidth={1.5} />
+          Back to Dashboard
+        </Link>
+      </div>
+
+      {/* ── Header ── */}
+      <div className="flex items-start gap-4 flex-wrap">
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-title text-text">{name}</h1>
+            <TemperaturePill value={lead.insight?.temperature ?? null} />
+            {/* needsReview is a LeadSummary field only; not on the full Lead type */}
+          </div>
+
+          {lead.extraction?.companyName && (
+            <p className="text-card-title text-text-muted">{lead.extraction.companyName}</p>
+          )}
+
+          <p className="text-label text-text-muted">
+            Captured by {lead.capturedByName} · {relativeTime(lead.capturedAt)}
+            <span className="ml-1 text-text-muted/60">({absoluteTime(lead.capturedAt)})</span>
+          </p>
+
+          {/* Score */}
+          {lead.insight?.leadScore !== undefined && (
+            <p className="text-label text-text-muted">
+              Lead score:{' '}
+              <span className="text-text font-medium tabular">{lead.insight.leadScore}</span>
+              {lead.insight.scoreReason && (
+                <span className="ml-1 text-text-muted">— {lead.insight.scoreReason}</span>
+              )}
+            </p>
+          )}
+        </div>
+
+        {/* Card photo */}
+        {cardImageUrl && (
+          <div className="shrink-0">
+            <button
+              type="button"
+              onClick={() => setPhotoOpen(true)}
+              aria-label="View card photo"
+              className="relative block w-24 h-16 md:w-32 md:h-20 rounded-card overflow-hidden border border-border group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={cardImageUrl}
+                alt="Visiting card"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-tap flex items-center justify-center">
+                <ZoomIn size={18} strokeWidth={1.5} className="text-white" />
+              </div>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* ── Photo lightbox ── */}
+      {photoOpen && cardImageUrl && (
+        <dialog
+          open
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 w-full h-full max-w-none max-h-none m-0 p-8 border-0"
+          onClick={() => setPhotoOpen(false)}
+          aria-label="Card photo lightbox"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={cardImageUrl}
+            alt="Visiting card (full size)"
+            className="max-w-full max-h-full rounded-card object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </dialog>
+      )}
+
+      {/* ── PENDING state ── */}
+      {isPending && (
+        <div className="rounded-card bg-surface shadow-card px-6 py-5 space-y-3" aria-busy="true">
+          <p className="text-body text-text-muted italic">Reading card…</p>
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-4 w-64" />
+            <Skeleton className="h-4 w-36" />
+          </div>
+        </div>
+      )}
+
+      {/* ── FAILED state ── */}
+      {isFailed && (
+        <div className="rounded-card bg-surface shadow-card border border-danger/20 px-6 py-5 space-y-3">
+          <div className="flex items-center gap-2 text-danger">
+            <AlertCircle size={18} strokeWidth={1.5} />
+            <p className="text-card-title">Couldn&apos;t read this card</p>
+          </div>
+          {lead.noteTranscript && (
+            <p className="text-body text-text-muted">{lead.noteTranscript}</p>
+          )}
+          {/* Full error text — manager is allowed to see it (rule 4) */}
+          {lead.processingError && (
+            <details>
+              <summary className="text-label text-text-muted cursor-pointer select-none">
+                Error detail
+              </summary>
+              <pre className="mt-2 text-label text-danger bg-danger/5 rounded-control p-3 whitespace-pre-wrap break-all">
+                {lead.processingError}
+              </pre>
+            </details>
+          )}
+          {retryError && <p className="text-label text-danger">{retryError}</p>}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleRetry}
+            disabled={retrying}
+          >
+            <RefreshCw size={14} strokeWidth={1.5} className={retrying ? 'animate-spin' : ''} />
+            {retrying ? 'Retrying…' : 'Retry extraction'}
+          </Button>
+        </div>
+      )}
+
+      {/* ── Two-column layout on desktop ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
+        {/* Left column */}
+        <div className="space-y-6">
+          {/* ── Pipeline stage ── */}
+          <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-3">
+            <h2 className="text-card-title text-text">Pipeline stage</h2>
+            <PipelineSteps
+              value={lead.stage}
+              onChange={handleStageChange}
+            />
+          </section>
+
+          {/* ── Extraction fields ── */}
+          {!isPending && (
+            <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-4">
+              <h2 className="text-card-title text-text">Card details</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                <InlineField
+                  label="Full name"
+                  value={lead.extraction?.fullName ?? null}
+                  onSave={(v) => patchExtraction('fullName', v)}
+                />
+                <InlineField
+                  label="Job title"
+                  value={lead.extraction?.jobTitle ?? null}
+                  onSave={(v) => patchExtraction('jobTitle', v)}
+                />
+                <InlineField
+                  label="Company"
+                  value={lead.extraction?.companyName ?? null}
+                  onSave={(v) => patchExtraction('companyName', v)}
+                />
+                <InlineField
+                  label="Website"
+                  value={lead.extraction?.website ?? null}
+                  onSave={(v) => patchExtraction('website', v)}
+                />
+                <InlineField
+                  label="Phone(s)"
+                  value={lead.extraction?.phones?.join(', ') ?? null}
+                  placeholder="No phone found"
+                  onSave={(v) =>
+                    patchExtraction(
+                      'phones',
+                      JSON.stringify(v.split(',').map((s) => s.trim()).filter(Boolean)),
+                    )
+                  }
+                />
+                <InlineField
+                  label="Email(s)"
+                  value={lead.extraction?.emails?.join(', ') ?? null}
+                  placeholder="No email found"
+                  onSave={(v) =>
+                    patchExtraction(
+                      'emails',
+                      JSON.stringify(v.split(',').map((s) => s.trim()).filter(Boolean)),
+                    )
+                  }
+                />
+                <InlineField
+                  label="City"
+                  value={lead.extraction?.city ?? null}
+                  onSave={(v) => patchExtraction('city', v)}
+                />
+                <InlineField
+                  label="State"
+                  value={lead.extraction?.state ?? null}
+                  onSave={(v) => patchExtraction('state', v)}
+                />
+                <InlineField
+                  label="GSTIN"
+                  value={lead.extraction?.gstin ?? null}
+                  onSave={(v) => patchExtraction('gstin', v)}
+                />
+                <InlineField
+                  label="Address"
+                  value={lead.extraction?.addressFull ?? null}
+                  onSave={(v) => patchExtraction('addressFull', v)}
+                  multiline
+                />
+              </div>
+
+              {/* Raw card text — always below, distinct style */}
+              {lead.extraction?.rawText && (
+                <div className="border-t border-border pt-4 space-y-1.5">
+                  <p className="text-label uppercase text-text-muted">Raw card text (audit trail)</p>
+                  <p className="text-body text-text-muted font-mono text-[13px] whitespace-pre-wrap">
+                    {lead.extraction.rawText}
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── Conversation notes — three visually distinct blocks ── */}
+          {(lead.noteTranscript || lead.noteTranscriptEn || lead.insight) && !isPending && (
+            <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-4">
+              <h2 className="text-card-title text-text">Conversation</h2>
+
+              {/* Original note in spoken language */}
+              {lead.noteTranscript && (
+                <div className="space-y-1.5">
+                  <p className="text-label uppercase text-text-muted">Original note</p>
+                  <p className="text-body text-text whitespace-pre-wrap italic bg-surface-2 rounded-control px-4 py-3">
+                    {lead.noteTranscript}
+                  </p>
+                  {lead.noteLanguage && lead.noteLanguage !== 'en' && (
+                    <p className="text-label text-text-muted">Language: {lead.noteLanguage}</p>
+                  )}
+                </div>
+              )}
+
+              {/* English translation */}
+              {lead.noteTranscriptEn && lead.noteTranscriptEn !== lead.noteTranscript && (
+                <div className="space-y-1.5">
+                  <p className="text-label uppercase text-text-muted">English translation</p>
+                  <p className="text-body text-text-muted whitespace-pre-wrap bg-surface-2/50 rounded-control px-4 py-3">
+                    {lead.noteTranscriptEn}
+                  </p>
+                </div>
+              )}
+
+              {/* AI structured read */}
+              {lead.insight && (
+                <div className="space-y-3 border-t border-border pt-4">
+                  <p className="text-label uppercase text-text-muted">AI read</p>
+
+                  {lead.insight.summary && (
+                    <p className="text-body text-text">{lead.insight.summary}</p>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                    {lead.insight.interestedIn && (
+                      <div>
+                        <p className="text-label uppercase text-text-muted">Interested in</p>
+                        <p className="text-body text-text">{lead.insight.interestedIn}</p>
+                      </div>
+                    )}
+                    {lead.insight.painPoint && (
+                      <div>
+                        <p className="text-label uppercase text-text-muted">Pain point</p>
+                        <p className="text-body text-text">{lead.insight.painPoint}</p>
+                      </div>
+                    )}
+                    {lead.insight.budgetSignal && (
+                      <div>
+                        <p className="text-label uppercase text-text-muted">Budget signal</p>
+                        <p className="text-body text-text">{lead.insight.budgetSignal}</p>
+                      </div>
+                    )}
+                    {lead.insight.timeline && (
+                      <div>
+                        <p className="text-label uppercase text-text-muted">Timeline</p>
+                        <p className="text-body text-text">{lead.insight.timeline}</p>
+                      </div>
+                    )}
+                    {lead.insight.nextAction && (
+                      <div>
+                        <p className="text-label uppercase text-text-muted">Next action</p>
+                        <p className="text-body text-text">{lead.insight.nextAction}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {lead.insight.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {lead.insight.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-label text-text-muted bg-surface-2 rounded-lg px-2 py-0.5"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── Action buttons ── */}
+          <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-3">
+            <h2 className="text-card-title text-text">Actions</h2>
+            <ActionButtons lead={lead} />
+          </section>
+
+          {/* ── Activity timeline ── */}
+          <section className="rounded-card bg-surface shadow-card px-6 py-5">
+            <ActivityTimeline
+              activities={lead.activities}
+              onAddNote={handleAddNote}
+            />
+          </section>
+        </div>
+
+        {/* Right column — sidebar info on desktop */}
+        <div className="space-y-4">
+          {/* Duplicate warning */}
+          {lead.duplicateOfLeadId && (
+            <div className="rounded-card bg-warm/8 border border-warm/20 px-5 py-4 space-y-1.5">
+              <p className="text-card-title text-warm">Possible duplicate</p>
+              <p className="text-body text-text-muted">
+                This lead may share a phone or email with another contact.
+              </p>
+              <Link
+                href={`/leads/${lead.duplicateOfLeadId}`}
+                className="text-label text-accent underline"
+              >
+                View original lead
+              </Link>
+            </div>
+          )}
+
+          {/* Meta info */}
+          <div className="rounded-card bg-surface shadow-card px-5 py-4 space-y-3">
+            <h3 className="text-card-title text-text">Details</h3>
+            <dl className="space-y-2">
+              <div>
+                <dt className="text-label uppercase text-text-muted">Captured by</dt>
+                <dd className="text-body text-text">{lead.capturedByName}</dd>
+              </div>
+              <div>
+                <dt className="text-label uppercase text-text-muted">Captured at</dt>
+                <dd className="text-body text-text">{absoluteTime(lead.capturedAt)}</dd>
+              </div>
+              <div>
+                <dt className="text-label uppercase text-text-muted">Processing</dt>
+                <dd
+                  className={cn(
+                    'text-body',
+                    lead.processingStatus === 'DONE'
+                      ? 'text-success'
+                      : lead.processingStatus === 'FAILED'
+                      ? 'text-danger'
+                      : 'text-text-muted',
+                  )}
+                >
+                  {lead.processingStatus}
+                  {lead.processedAt && (
+                    <span className="ml-1 text-text-muted">
+                      · {absoluteTime(lead.processedAt)}
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-label uppercase text-text-muted">Stage</dt>
+                <dd className="text-body text-text">{lead.stage}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

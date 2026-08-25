@@ -1,0 +1,82 @@
+import { getSignedUrl } from '@/lib/storage';
+import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { db } from '@/lib/db';
+import { leadActivities, leadAssets, leads } from '@/lib/db/schema';
+
+const limitMax = 100;
+const temperatures = new Set(['HOT', 'WARM', 'COLD']);
+const stages = new Set(['NEW', 'CONTACTED', 'QUALIFIED', 'WON', 'LOST']);
+
+type Cursor = { capturedAt: string; id: string };
+
+function decodeCursor(value: string | null): Cursor | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, 'base64url').toString()) as Cursor;
+    if (typeof parsed.capturedAt !== 'string' || Number.isNaN(Date.parse(parsed.capturedAt)) || typeof parsed.id !== 'string') return null;
+    return parsed;
+  } catch { return null; }
+}
+
+export function encodeCursor(cursor: Cursor): string {
+  return Buffer.from(JSON.stringify(cursor)).toString('base64url');
+}
+
+export async function listLeadSummaries(orgId: string, params: URLSearchParams) {
+  const rawLimit = Number(params.get('limit') ?? 25);
+  if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > limitMax) throw new Error('limit must be an integer between 1 and 100');
+  const cursor = decodeCursor(params.get('cursor'));
+  if (params.get('cursor') && !cursor) throw new Error('cursor is invalid');
+  const conditions = [eq(leads.orgId, orgId)];
+  const temperature = params.get('temperature');
+  const stage = params.get('stage');
+  const capturedById = params.get('capturedById');
+  const needsReview = params.get('needsReview');
+  const q = params.get('q');
+  if (temperature) {
+    if (!temperatures.has(temperature)) throw new Error('temperature is invalid');
+    conditions.push(eq(leads.temperature, temperature as any));
+  }
+  if (stage) {
+    if (!stages.has(stage)) throw new Error('stage is invalid');
+    conditions.push(eq(leads.stage, stage as any));
+  }
+  if (capturedById) conditions.push(eq(leads.capturedById, capturedById));
+  if (needsReview !== null) {
+    if (needsReview !== 'true' && needsReview !== 'false') throw new Error('needsReview must be a boolean');
+    conditions.push(eq(leads.needsReview, needsReview === 'true'));
+  }
+  if (q) conditions.push(or(ilike(leads.fullName, `%${q}%`), ilike(leads.companyName, `%${q}%`), ilike(leads.noteTranscript, `%${q}%`), sql`${leads.insight}::text ilike ${`%${q}%`}`)!);
+  if (cursor) conditions.push(sql`(${leads.capturedAt}, ${leads.id}) < (${new Date(cursor.capturedAt)}, ${cursor.id})`);
+
+  const rows = await db.select({
+    id: leads.id, fullName: leads.fullName, companyName: leads.companyName,
+    temperature: leads.temperature, leadScore: leads.leadScore,
+    summary: sql<string | null>`${leads.insight}->>'summary'`, stage: leads.stage,
+    processingStatus: leads.processingStatus, capturedByName: leads.capturedByName,
+    capturedAt: leads.capturedAt, needsReview: leads.needsReview,
+  }).from(leads).where(and(...conditions)).orderBy(desc(leads.capturedAt), desc(leads.id)).limit(rawLimit + 1);
+  const hasMore = rows.length > rawLimit;
+  const items = rows.slice(0, rawLimit).map((row) => ({ ...row, capturedAt: row.capturedAt.toISOString() }));
+  return { items, nextCursor: hasMore ? encodeCursor({ capturedAt: rows[rawLimit - 1].capturedAt.toISOString(), id: rows[rawLimit - 1].id }) : null };
+}
+
+export async function getLead(orgId: string, id: string) {
+  const [lead] = await db.select().from(leads).where(and(eq(leads.id, id), eq(leads.orgId, orgId)));
+  if (!lead) return null;
+  const [assets, activities] = await Promise.all([
+    db.select().from(leadAssets).where(eq(leadAssets.leadId, id)).orderBy(asc(leadAssets.createdAt)),
+    db.select().from(leadActivities).where(eq(leadActivities.leadId, id)).orderBy(asc(leadActivities.createdAt)),
+  ]);
+  const signedAssets = await Promise.all(assets.map(async (asset) => ({
+    ...asset,
+    signedUrl: await signAsset(asset.storageKey),
+  })));
+  return { ...lead, assets: signedAssets, activities };
+}
+
+async function signAsset(key: string): Promise<string> {
+  return getSignedUrl(key, 900);
+}
+
+export function publicLead(lead: Awaited<ReturnType<typeof getLead>>) { return lead; }

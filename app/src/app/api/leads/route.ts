@@ -1,0 +1,61 @@
+import { and, eq } from 'drizzle-orm';
+import { after } from 'next/server';
+
+import { db } from '@/lib/db';
+import { events, leadAssets, leads, users } from '@/lib/db/schema';
+import { requireUser, requireManager } from '@/lib/api/guard';
+import { ApiFailure, handle, ok } from '@/lib/api/respond';
+import { listLeadSummaries } from '@/lib/leads/queries';
+import { processLead } from '@/lib/ai/pipeline';
+
+export const maxDuration = 60;
+
+export const GET = handle(async (req) => {
+  const { orgId } = await requireManager();
+  try { return ok(await listLeadSummaries(orgId, new URL(req.url).searchParams)); }
+  catch (e) { throw new ApiFailure('INVALID_INPUT', e instanceof Error ? e.message : 'Invalid filters.'); }
+});
+
+export const POST = handle(async (req) => {
+  const session = await requireUser();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body.clientLeadId !== 'string' || typeof body.capturedAt !== 'string' || !Array.isArray(body.assets)) {
+    throw new ApiFailure('INVALID_INPUT', 'clientLeadId, capturedAt and assets are required.');
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.clientLeadId) || Number.isNaN(Date.parse(body.capturedAt))) {
+    throw new ApiFailure('INVALID_INPUT', 'clientLeadId or capturedAt is invalid.');
+  }
+  const now = new Date();
+  const result = await db.transaction(async (tx) => {
+    const existing = await tx.select({ id: leads.id, orgId: leads.orgId }).from(leads).where(eq(leads.clientLeadId, body.clientLeadId)).limit(1);
+    if (existing[0] && existing[0].orgId !== session.orgId) throw new ApiFailure('CONFLICT', 'clientLeadId is already in use.');
+    if (existing[0]) {
+      await tx.update(users).set({ lastSyncAt: now }).where(and(eq(users.id, session.user.id), eq(users.orgId, session.orgId)));
+      return { id: existing[0].id, created: false };
+    }
+    const active = await tx.select({ id: events.id }).from(events).where(and(eq(events.orgId, session.orgId), eq(events.isActive, true))).limit(1);
+    if (!active[0]) throw new ApiFailure('CONFLICT', 'No active event is configured.');
+    const [lead] = await tx.insert(leads).values({
+      orgId: session.orgId, eventId: active[0].id, clientLeadId: body.clientLeadId,
+      capturedById: session.user.id, capturedByName: session.user.name, capturedAt: new Date(body.capturedAt),
+      noteTranscript: typeof body.noteTranscript === 'string' ? body.noteTranscript : null,
+      noteLanguage: typeof body.noteLanguage === 'string' ? body.noteLanguage : null,
+      processingStatus: 'PENDING',
+    }).returning({ id: leads.id });
+    if (body.assets.some((a: any) => !a || !['CARD_IMAGE', 'VOICE_NOTE'].includes(a.kind) || typeof a.storageKey !== 'string' || typeof a.mimeType !== 'string' || typeof a.bytes !== 'number' || typeof a.bytes === 'boolean' || !Number.isInteger(a.bytes) || a.bytes <= 0)) {
+      throw new ApiFailure('INVALID_INPUT', 'Invalid asset.');
+    }
+    if (body.assets.length) await tx.insert(leadAssets).values(body.assets.map((a: any) => ({ leadId: lead.id, kind: a.kind, storageKey: a.storageKey, mimeType: a.mimeType, bytes: a.bytes })));
+    await tx.update(users).set({ lastSyncAt: now }).where(and(eq(users.id, session.user.id), eq(users.orgId, session.orgId)));
+    return { id: lead.id, created: true };
+  });
+  if (result.created) {
+    // Next keeps this work inside the function lifecycle after the response is sent.
+    // A bare, unawaited self-fetch can be frozen as soon as a serverless response ends.
+    after(async () => {
+      const processed = await processLead(result.id);
+      if (!processed.success) console.error(`[API /api/leads] Processing failed for lead ${result.id}: ${processed.error}`);
+    });
+  }
+  return ok({ id: result.id }, result.created ? 201 : 200);
+});
