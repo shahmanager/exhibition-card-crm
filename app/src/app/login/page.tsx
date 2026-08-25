@@ -19,8 +19,9 @@
  */
 
 import { Suspense, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { loginDestination } from '@/lib/auth/login-navigation';
 
 /**
  * `useSearchParams` opts a component out of static prerendering, and Next 15 fails the
@@ -36,7 +37,6 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
-  const router = useRouter();
   const params = useSearchParams();
 
   const [name, setName] = useState('');
@@ -69,8 +69,10 @@ function LoginForm() {
 
       const next = params.get('next');
       const role = data?.role ?? data?.user?.role;
-      router.replace(next || (role === 'manager' ? '/dashboard' : '/capture'));
-      router.refresh();
+      // A document navigation forces the next request to carry the new cookie. The
+      // App Router can otherwise reuse the pre-login middleware redirect and leave a
+      // successfully authenticated user looking at this form.
+      window.location.assign(loginDestination(next, role === 'manager' ? 'manager' : 'collector'));
     } catch {
       // fetch() only rejects on a network-level failure, so this really is "no
       // connection" rather than a rejected login. Say that, not "something went wrong".
@@ -112,10 +114,8 @@ function LoginForm() {
           <label className="mt-4 block">
             <span className="text-label uppercase text-text-muted">Password</span>
             <input
-              // inputMode numeric brings up the number pad for the 4-digit booth
-              // password without blocking a manager's longer alphanumeric one.
               type="password"
-              inputMode="numeric"
+              inputMode="text"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••"
