@@ -3,11 +3,19 @@ import { and, asc, desc, eq, like, lt, or } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { leadActivities, leadAssets, leads } from '@/lib/db/schema';
 
-const limitMax = 100;
+const limitMax = 200;
 const temperatures = new Set(['HOT', 'WARM', 'COLD']);
 const stages = new Set(['NEW', 'CONTACTED', 'QUALIFIED', 'WON', 'LOST']);
 
 type Cursor = { capturedAt: string; id: string };
+
+export function parseLeadLimit(value: string | null): number {
+  const limit = Number(value ?? 25);
+  if (!Number.isInteger(limit) || limit < 1 || limit > limitMax) {
+    throw new Error(`limit must be an integer between 1 and ${limitMax}`);
+  }
+  return limit;
+}
 
 function decodeCursor(value: string | null): Cursor | null {
   if (!value) return null;
@@ -23,8 +31,7 @@ export function encodeCursor(cursor: Cursor): string {
 }
 
 export async function listLeadSummaries(orgId: string, params: URLSearchParams) {
-  const rawLimit = Number(params.get('limit') ?? 25);
-  if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > limitMax) throw new Error('limit must be an integer between 1 and 100');
+  const rawLimit = parseLeadLimit(params.get('limit'));
   const cursor = decodeCursor(params.get('cursor'));
   if (params.get('cursor') && !cursor) throw new Error('cursor is invalid');
   const conditions = [eq(leads.orgId, orgId)];

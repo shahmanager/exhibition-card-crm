@@ -17,7 +17,8 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { LayoutList, Table2, Users } from 'lucide-react';
+import Link from 'next/link';
+import { Camera, LayoutList, Table2, Users } from 'lucide-react';
 import type { LeadSummary, TodayStats, PipelineStage } from '@/types';
 import { StatTile } from '@/components/desk/StatTile';
 import { FilterChips, type FilterValue } from '@/components/desk/FilterChips';
@@ -214,6 +215,20 @@ export function DashboardClient({
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-label uppercase text-accent">Exhibition CRM</p>
+          <h1 className="mt-1 text-title text-text">Leads</h1>
+        </div>
+        <Link
+          href="/capture"
+          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-accent px-4 text-body font-medium text-accent-fg transition-transform active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Camera size={20} strokeWidth={1.5} />
+          Add visiting card
+        </Link>
+      </div>
+
       {/* ── Stat tiles ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatTile label="Leads today" value={stats?.totalToday ?? null} />
@@ -288,16 +303,16 @@ export function DashboardClient({
           message={
             debouncedSearch || filter !== 'all'
               ? 'No leads match this filter. Try a different search or clear the filter.'
-              : 'No leads yet. Hand a phone to your team and start capturing.'
+              : 'No leads yet. Add your first visiting card and voice note.'
           }
-          actionLabel={debouncedSearch || filter !== 'all' ? 'Clear filters' : undefined}
+          actionLabel={debouncedSearch || filter !== 'all' ? 'Clear filters' : 'Add visiting card'}
           onAction={
             debouncedSearch || filter !== 'all'
               ? () => {
                   setSearch('');
                   setFilter('all');
                 }
-              : undefined
+              : () => window.location.assign('/capture')
           }
         />
       ) : viewMode === 'card' ? (

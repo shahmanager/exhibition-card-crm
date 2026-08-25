@@ -14,15 +14,18 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
+  Camera,
   Sparkles,
   ClipboardCheck,
   Users,
   Settings,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { SignOutButton } from '@/components/auth/SignOutButton';
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/capture', label: 'Add visiting card', icon: Camera },
   { href: '/review', label: 'Review', icon: ClipboardCheck },
   { href: '/ask', label: 'Ask', icon: Sparkles },
   { href: '/team', label: 'Team', icon: Users },
@@ -83,6 +86,7 @@ function SidebarNav({ pathname }: { pathname: string }) {
           />
         ))}
       </nav>
+      <SignOutButton className="mt-auto w-full justify-start" />
     </aside>
   );
 }
@@ -98,6 +102,7 @@ function TopBar({ pathname }: { pathname: string }) {
         <span className="text-card-title font-semibold tracking-tight">
           Card<span className="text-accent">Desk</span>
         </span>
+        <SignOutButton compact />
       </div>
 
       {/* Nav tabs */}
