@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { absoluteTime } from '../src/lib/format';
 
 test('lead detail loads directly with the authenticated organisation instead of an unauthenticated self-fetch', async () => {
   const page = await readFile(new URL('../src/app/(desk)/leads/[id]/page.tsx', import.meta.url), 'utf8');
@@ -77,4 +78,11 @@ test('voice notes become a structured AI meeting brief instead of only a transcr
   assert.match(conversation, /precise CRM meeting brief/i);
   assert.match(detail, /AI meeting brief/);
   assert.match(detail, /Verbatim transcription/);
+});
+
+test('lead timestamps render deterministically in exhibition time on server and browser', async () => {
+  const formatting = await readFile(new URL('../src/lib/format.ts', import.meta.url), 'utf8');
+
+  assert.equal(absoluteTime('2026-08-26T00:00:00.000Z'), '26 Aug, 5:30 AM');
+  assert.doesNotMatch(formatting, /toLocaleString\('en-IN'/);
 });

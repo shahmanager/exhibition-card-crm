@@ -54,7 +54,25 @@ export function relativeTime(iso: string | null | undefined): string {
   if (diffDay < 7) return `${diffDay}d ago`;
 
   // Fall back to locale date for older items
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return indianDate(new Date(iso));
+}
+
+const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function indiaParts(date: Date) {
+  const shifted = new Date(date.getTime() + INDIA_OFFSET_MS);
+  return {
+    day: shifted.getUTCDate(),
+    month: MONTHS[shifted.getUTCMonth()],
+    hour: shifted.getUTCHours(),
+    minute: shifted.getUTCMinutes(),
+  };
+}
+
+function indianDate(date: Date): string {
+  const { day, month } = indiaParts(date);
+  return `${day} ${month}`;
 }
 
 /**
@@ -65,13 +83,10 @@ export function absoluteTime(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return d.toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  });
+  const { day, month, hour, minute } = indiaParts(d);
+  const hour12 = hour % 12 || 12;
+  const period = hour < 12 ? 'AM' : 'PM';
+  return `${day} ${month}, ${hour12}:${String(minute).padStart(2, '0')} ${period}`;
 }
 
 /**

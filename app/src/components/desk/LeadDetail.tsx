@@ -30,7 +30,7 @@ import { InlineField } from '@/components/desk/InlineField';
 import { PipelineSteps } from '@/components/desk/PipelineSelector';
 import { ActivityTimeline } from '@/components/desk/ActivityTimeline';
 import { ActionButtons } from '@/components/desk/ActionButtons';
-import { displayName, relativeTime, absoluteTime } from '@/lib/format';
+import { displayName, absoluteTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /** Handles PATCH /api/leads/[id] for a single field. */
@@ -178,8 +178,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
           )}
 
           <p className="text-label text-text-muted">
-            Captured by {lead.capturedByName} · {relativeTime(lead.capturedAt)}
-            <span className="ml-1 text-text-muted/60">({absoluteTime(lead.capturedAt)})</span>
+            Captured by {lead.capturedByName} · {absoluteTime(lead.capturedAt)}
           </p>
 
           {/* Score */}
