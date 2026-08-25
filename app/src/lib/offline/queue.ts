@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { AssetKind, CreateLeadRequest } from '@/types';
+import { baseMediaMimeType } from '@/lib/media/mime';
 
 export interface QueuedAsset {
   kind: AssetKind;
@@ -98,6 +99,7 @@ async function jsonOrThrow(response: Response) {
 async function sendLead(lead: QueuedLead) {
   const uploadedAssets: CreateLeadRequest['assets'] = [];
   for (const asset of lead.assets) {
+    const mimeType = baseMediaMimeType(asset.mimeType);
     const sign = await jsonOrThrow(
       await fetch('/api/uploads/sign', {
         method: 'POST',
@@ -105,18 +107,18 @@ async function sendLead(lead: QueuedLead) {
         body: JSON.stringify({
           clientLeadId: lead.clientLeadId,
           kind: asset.kind,
-          mimeType: asset.mimeType,
+          mimeType,
           bytes: asset.bytes,
         }),
       }),
     ) as { storageKey: string; uploadUrl: string };
     const upload = await fetch(sign.uploadUrl, {
       method: 'PUT',
-      headers: { 'content-type': asset.mimeType },
+      headers: { 'content-type': mimeType },
       body: asset.blob,
     });
     if (!upload.ok) throw new Error(`Asset upload failed (${upload.status}).`);
-    uploadedAssets.push({ kind: asset.kind, storageKey: sign.storageKey, mimeType: asset.mimeType, bytes: asset.bytes });
+    uploadedAssets.push({ kind: asset.kind, storageKey: sign.storageKey, mimeType, bytes: asset.bytes });
   }
 
   await jsonOrThrow(await fetch('/api/leads', {
