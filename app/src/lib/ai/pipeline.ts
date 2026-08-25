@@ -23,6 +23,8 @@ import { CardExtraction, ConversationInsight, ProcessingStatus } from '@/types';
 import { extractCardImage } from './card-extraction';
 import { transcribeAudioNote, structureConversation } from './conversation';
 import { detectDuplicateLead } from './duplicate';
+import { getObject } from '../storage';
+import { readAfterWrite } from '../storage/read-after-write';
 
 export interface ProcessLeadResult {
   success: boolean;
@@ -37,18 +39,10 @@ export interface ProcessLeadResult {
  */
 async function fetchAssetBuffer(storageKey: string): Promise<Buffer | null> {
   try {
-    // 1. Try importing storage module dynamically if implemented by WP1
-    try {
-      const storage = require('../storage');
-      if (storage && typeof storage.getObject === 'function') {
-        const obj = await storage.getObject(storageKey);
-        if (obj) return Buffer.isBuffer(obj) ? obj : Buffer.from(obj);
-      }
-    } catch (_e) {
-      // Storage module not available yet
-    }
+    const object = await readAfterWrite(() => getObject(storageKey));
+    if (object) return object;
 
-    // 2. If storageKey is an absolute HTTP URL, fetch directly
+    // Seed data and external migrations may still carry an absolute asset URL.
     if (storageKey.startsWith('http://') || storageKey.startsWith('https://')) {
       const res = await fetch(storageKey);
       if (res.ok) {
@@ -285,4 +279,3 @@ export async function processLead(leadId: string): Promise<ProcessLeadResult> {
     };
   }
 }
-

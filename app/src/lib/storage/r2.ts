@@ -52,13 +52,12 @@ export async function verifyMediaToken(token: string, action: MediaToken['action
 }
 
 export async function putObject(key: string, body: ArrayBuffer | Uint8Array | ReadableStream, mimeType: string) {
-  await media().put(key, body, { expirationTtl: 7 * 24 * 60 * 60, metadata: { mimeType } });
+  await media().put(key, body, { metadata: { mimeType } });
 }
 
-export async function getObject(key: string): Promise<Buffer> {
+export async function getObject(key: string): Promise<Buffer | null> {
   const value = await media().get(key, 'arrayBuffer');
-  if (!value) throw new Error(`Stored object "${key}" was not found.`);
-  return Buffer.from(value);
+  return value ? Buffer.from(value) : null;
 }
 
 export async function getObjectWithMetadata(key: string) {
