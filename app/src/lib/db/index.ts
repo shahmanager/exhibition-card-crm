@@ -5,6 +5,7 @@ import * as schema from './schema';
 
 interface CardMediaNamespace {
   put(key: string, value: ArrayBuffer | ArrayBufferView | ReadableStream, options?: { expirationTtl?: number; metadata?: object }): Promise<void>;
+  delete(key: string): Promise<void>;
   get(key: string, type: 'arrayBuffer'): Promise<ArrayBuffer | null>;
   getWithMetadata<Metadata>(key: string, type: 'arrayBuffer'): Promise<{ value: ArrayBuffer | null; metadata: Metadata | null }>;
 }

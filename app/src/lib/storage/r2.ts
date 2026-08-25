@@ -64,6 +64,10 @@ export async function getObjectWithMetadata(key: string) {
   return media().getWithMetadata<{ mimeType?: string }>(key, 'arrayBuffer');
 }
 
+export async function deleteObject(key: string): Promise<void> {
+  await media().delete(key);
+}
+
 export async function getSignedUrlForObject(key: string, expiresIn = 900) {
   return `/api/assets?token=${encodeURIComponent(await sign({ action: 'get', key, expiresAt: Date.now() + expiresIn * 1000 }))}`;
 }

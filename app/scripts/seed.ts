@@ -150,6 +150,8 @@ async function main() {
           emails: [`${name.split(' ')[0].toLowerCase()}@${company.split(' ')[0].toLowerCase()}.co.in`],
           website: null,
           addressFull: `${area}, ${city}`,
+          addresses: [`${area}, ${city}`],
+          otherRelevantDetails: [],
           city,
           state: 'Maharashtra',
           country: 'India',

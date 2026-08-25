@@ -1,1 +1,1 @@
-export { getObject, getSignedUploadUrl, getSignedUrl, putObject } from './r2';
+export { deleteObject, getObject, getSignedUploadUrl, getSignedUrl, putObject } from './r2';

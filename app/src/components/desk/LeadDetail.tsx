@@ -19,9 +19,10 @@
  */
 
 import { useState, useCallback } from 'react';
-import { ZoomIn, RefreshCw, AlertCircle, ArrowLeft } from 'lucide-react';
+import { ZoomIn, RefreshCw, AlertCircle, ArrowLeft, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import type { Lead, PipelineStage } from '@/types';
+import { useRouter } from 'next/navigation';
+import type { CardExtraction, Lead, PipelineStage } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TemperaturePill } from '@/components/ui/temperature-pill';
@@ -46,19 +47,24 @@ async function patchLead(id: string, patch: Record<string, unknown>): Promise<vo
 }
 
 export function LeadDetail({ initialLead }: { initialLead: Lead }) {
+  const router = useRouter();
   const [lead, setLead] = useState<Lead>(initialLead);
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Typed patch helpers
   const patchExtraction = useCallback(
-    async (field: string, value: string) => {
-      await patchLead(lead.id, { extraction: { ...lead.extraction, [field]: value || null } });
+    async <Field extends keyof CardExtraction,>(field: Field, value: CardExtraction[Field]) => {
+      if (!lead.extraction) return;
+      const extraction = { ...lead.extraction, [field]: value };
+      await patchLead(lead.id, { extraction });
       setLead((prev) => ({
         ...prev,
         extraction: prev.extraction
-          ? { ...prev.extraction, [field]: value || null }
+          ? { ...prev.extraction, [field]: value }
           : null,
       }));
     },
@@ -104,11 +110,32 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
     }));
   }
 
+  async function handleDelete() {
+    const confirmed = window.confirm(`Delete ${name} and their card photo, voice note, transcript, and CRM history? This cannot be undone.`);
+    if (!confirmed) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const response = await fetch(`/api/leads/${lead.id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
+        throw new Error(error.message ?? `HTTP ${response.status}`);
+      }
+      router.replace('/dashboard');
+      router.refresh();
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Delete failed.');
+      setDeleting(false);
+    }
+  }
+
   const isPending =
     lead.processingStatus === 'PENDING' || lead.processingStatus === 'PROCESSING';
   const isFailed = lead.processingStatus === 'FAILED';
   const cardImageAsset = lead.assets.find((a) => a.kind === 'CARD_IMAGE');
   const cardImageUrl = (cardImageAsset as (typeof cardImageAsset & { signedUrl?: string }) | undefined)?.signedUrl;
+  const voiceNoteAsset = lead.assets.find((a) => a.kind === 'VOICE_NOTE');
+  const voiceNoteUrl = (voiceNoteAsset as (typeof voiceNoteAsset & { signedUrl?: string }) | undefined)?.signedUrl;
 
   const name = displayName(lead.extraction?.fullName);
 
@@ -276,19 +303,16 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                   onSave={(v) => patchExtraction('companyName', v)}
                 />
                 <InlineField
-                  label="Website"
+                  label="Website / domain"
                   value={lead.extraction?.website ?? null}
-                  onSave={(v) => patchExtraction('website', v)}
+                  onSave={(v) => patchExtraction('website', v || null)}
                 />
                 <InlineField
                   label="Phone(s)"
                   value={lead.extraction?.phones?.join(', ') ?? null}
                   placeholder="No phone found"
                   onSave={(v) =>
-                    patchExtraction(
-                      'phones',
-                      JSON.stringify(v.split(',').map((s) => s.trim()).filter(Boolean)),
-                    )
+                    patchExtraction('phones', v.split(',').map((s) => s.trim()).filter(Boolean))
                   }
                 />
                 <InlineField
@@ -296,10 +320,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                   value={lead.extraction?.emails?.join(', ') ?? null}
                   placeholder="No email found"
                   onSave={(v) =>
-                    patchExtraction(
-                      'emails',
-                      JSON.stringify(v.split(',').map((s) => s.trim()).filter(Boolean)),
-                    )
+                    patchExtraction('emails', v.split(',').map((s) => s.trim()).filter(Boolean))
                   }
                 />
                 <InlineField
@@ -318,9 +339,21 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                   onSave={(v) => patchExtraction('gstin', v)}
                 />
                 <InlineField
-                  label="Address"
+                  label="Primary address"
                   value={lead.extraction?.addressFull ?? null}
-                  onSave={(v) => patchExtraction('addressFull', v)}
+                  onSave={(v) => patchExtraction('addressFull', v || null)}
+                  multiline
+                />
+                <InlineField
+                  label="All addresses"
+                  value={lead.extraction?.addresses?.join('\n') || lead.extraction?.addressFull || null}
+                  onSave={(v) => patchExtraction('addresses', v.split('\n').map((line) => line.trim()).filter(Boolean))}
+                  multiline
+                />
+                <InlineField
+                  label="Other relevant details"
+                  value={lead.extraction?.otherRelevantDetails?.join('\n') || null}
+                  onSave={(v) => patchExtraction('otherRelevantDetails', v.split('\n').map((line) => line.trim()).filter(Boolean))}
                   multiline
                 />
               </div>
@@ -342,10 +375,19 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
             <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-4">
               <h2 className="text-card-title text-text">Conversation</h2>
 
+              {voiceNoteUrl && (
+                <div className="space-y-1.5">
+                  <p className="text-label uppercase text-text-muted">Recorded voice note</p>
+                  <audio className="w-full" controls preload="metadata" src={voiceNoteUrl}>
+                    Your browser cannot play this voice note.
+                  </audio>
+                </div>
+              )}
+
               {/* Original note in spoken language */}
               {lead.noteTranscript && (
                 <div className="space-y-1.5">
-                  <p className="text-label uppercase text-text-muted">Original note</p>
+                  <p className="text-label uppercase text-text-muted">Original transcription</p>
                   <p className="text-body text-text whitespace-pre-wrap italic bg-surface-2 rounded-control px-4 py-3">
                     {lead.noteTranscript}
                   </p>
@@ -494,6 +536,16 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                 <dd className="text-body text-text">{lead.stage}</dd>
               </div>
             </dl>
+          </div>
+
+          <div className="rounded-card border border-danger/20 bg-surface px-5 py-4 space-y-3">
+            <h3 className="text-card-title text-danger">Delete lead</h3>
+            <p className="text-body text-text-muted">Removes the CRM record, card photo, voice note, transcript, and activity history.</p>
+            {deleteError && <p className="text-label text-danger">{deleteError}</p>}
+            <Button variant="secondary" size="sm" onClick={handleDelete} disabled={deleting}>
+              <Trash2 size={14} strokeWidth={1.5} />
+              {deleting ? 'Deleting…' : 'Delete lead'}
+            </Button>
           </div>
         </div>
       </div>

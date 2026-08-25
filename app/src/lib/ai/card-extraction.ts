@@ -32,7 +32,17 @@ export const CARD_EXTRACTION_SCHEMA = {
       description: 'All email addresses found on card',
     },
     website: { type: Type.STRING, nullable: true, description: 'Website URL or domain' },
-    addressFull: { type: Type.STRING, nullable: true, description: 'Full physical address' },
+    addressFull: { type: Type.STRING, nullable: true, description: 'Primary full physical address, preserving unit, building, street, locality, landmark, city, state, postal code, and country exactly when printed' },
+    addresses: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'ALL distinct physical addresses printed on the card in full and in appearance order, including office, branch, factory, and correspondence addresses',
+    },
+    otherRelevantDetails: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Other explicitly printed business-useful facts such as product/service lines, certifications, branch labels, social handles, QR-decoded contact text when legible, or alternate contact channels. Exclude slogans, taglines, decorative text, and inferred claims',
+    },
     city: { type: Type.STRING, nullable: true, description: 'City name' },
     state: { type: Type.STRING, nullable: true, description: 'State name' },
     country: { type: Type.STRING, nullable: true, description: 'Country name' },
@@ -61,7 +71,7 @@ export const CARD_EXTRACTION_SCHEMA = {
       },
     },
   },
-  required: ['phones', 'emails', 'rawText', 'fieldConfidence'],
+  required: ['phones', 'emails', 'addresses', 'otherRelevantDetails', 'rawText', 'fieldConfidence'],
 };
 
 const EXTRACTION_SYSTEM_INSTRUCTION = `
@@ -81,6 +91,9 @@ CRITICAL NON-NEGOTIABLE INSTRUCTIONS:
    - Mark LOW for text in blurry regions, faint fine print, decorative fonts, or partial lines.
    - Mark HIGH only for clear, unambiguous text.
    - A dishonest HIGH is unacceptable because LOW routes leads to necessary human review.
+7. CONTACT COMPLETENESS: Extract every printed phone, landline, WhatsApp number, email, website/domain, and social handle. Never stop after the first contact channel.
+8. ADDRESSES: Extract ALL distinct physical addresses in full. Preserve unit/plot number, building, floor, road, locality, landmark, city, state, PIN/postal code, and country. Put the primary address in "addressFull" and every address in "addresses".
+9. OTHER RELEVANT DETAILS: Include explicitly printed, sales-useful product/service lines, certifications, branch labels, social handles, and alternate contact channels in "otherRelevantDetails". Exclude slogans, taglines, decorative copy, and anything inferred rather than printed.
 `;
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
@@ -196,6 +209,12 @@ export async function extractCardImage(
             emails: cleanedEmails,
             website: parsed.website?.trim() || null,
             addressFull: parsed.addressFull?.trim() || null,
+            addresses: Array.isArray(parsed.addresses)
+              ? parsed.addresses.map((address) => address.trim()).filter(Boolean)
+              : parsed.addressFull?.trim() ? [parsed.addressFull.trim()] : [],
+            otherRelevantDetails: Array.isArray(parsed.otherRelevantDetails)
+              ? parsed.otherRelevantDetails.map((detail) => detail.trim()).filter(Boolean)
+              : [],
             city: parsed.city?.trim() || null,
             state: parsed.state?.trim() || null,
             country: parsed.country?.trim() || null,

@@ -41,6 +41,10 @@ export interface CardExtraction {
   emails: string[];
   website: string | null;
   addressFull: string | null;
+  /** Every distinct printed office, factory, branch, or correspondence address. */
+  addresses: string[];
+  /** Useful printed facts not covered above; never slogans or inferred claims. */
+  otherRelevantDetails: string[];
   city: string | null;
   state: string | null;
   country: string | null;
@@ -145,7 +149,7 @@ export interface Lead {
 export interface LeadActivity {
   id: string;
   leadId: string;
-  authorId: string;
+  authorId: string | null;
   authorName: string;
   /** NOTE = appended by a human. SYSTEM = stage change, merge, retry, etc. */
   kind: 'NOTE' | 'SYSTEM';
@@ -161,6 +165,9 @@ export interface LeadSummary {
   id: string;
   fullName: string | null;
   companyName: string | null;
+  primaryPhone: string | null;
+  primaryEmail: string | null;
+  website: string | null;
   temperature: Temperature | null;
   leadScore: number | null;
   summary: string | null;

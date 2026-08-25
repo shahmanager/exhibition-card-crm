@@ -1,5 +1,5 @@
 import { getSignedUrl } from '@/lib/storage';
-import { and, asc, desc, eq, like, lt, or } from 'drizzle-orm';
+import { and, asc, desc, eq, like, lt, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { leadActivities, leadAssets, leads } from '@/lib/db/schema';
 
@@ -61,6 +61,8 @@ export async function listLeadSummaries(orgId: string, params: URLSearchParams) 
 
   const rows = await db.select({
     id: leads.id, fullName: leads.fullName, companyName: leads.companyName,
+    primaryPhone: leads.primaryPhone, primaryEmail: leads.primaryEmail,
+    website: sql<string | null>`json_extract(${leads.extraction}, '$.website')`,
     temperature: leads.temperature, leadScore: leads.leadScore,
     insight: leads.insight, stage: leads.stage,
     processingStatus: leads.processingStatus, capturedByName: leads.capturedByName,
@@ -84,9 +86,21 @@ export async function getLead(orgId: string, id: string) {
   ]);
   const signedAssets = await Promise.all(assets.map(async (asset) => ({
     ...asset,
+    createdAt: asset.createdAt.toISOString(),
     signedUrl: await signAsset(asset.storageKey),
   })));
-  return { ...lead, assets: signedAssets, activities };
+  return {
+    ...lead,
+    capturedAt: lead.capturedAt.toISOString(),
+    processedAt: lead.processedAt?.toISOString() ?? null,
+    createdAt: lead.createdAt.toISOString(),
+    updatedAt: lead.updatedAt.toISOString(),
+    assets: signedAssets,
+    activities: activities.map((activity) => ({
+      ...activity,
+      createdAt: activity.createdAt.toISOString(),
+    })),
+  };
 }
 
 async function signAsset(key: string): Promise<string> {

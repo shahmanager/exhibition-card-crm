@@ -83,7 +83,10 @@ export function LeadTableRow({
 
       {/* Company */}
       <td className="px-4 py-3 min-w-[140px] text-body text-text-muted">
-        {displayCompany(lead.companyName) || <span className="text-border">—</span>}
+        <p>{displayCompany(lead.companyName) || <span className="text-border">—</span>}</p>
+        {lead.primaryPhone && <p className="mt-1 text-label">{lead.primaryPhone}</p>}
+        {lead.primaryEmail && <p className="text-label">{lead.primaryEmail}</p>}
+        {lead.website && <p className="text-label">{lead.website}</p>}
       </td>
 
       {/* Temperature */}

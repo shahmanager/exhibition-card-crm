@@ -11,7 +11,7 @@
  */
 
 import Link from 'next/link';
-import { User } from 'lucide-react';
+import { Globe2, Mail, Phone, User } from 'lucide-react';
 import type { LeadSummary } from '@/types';
 import { TemperaturePill } from '@/components/ui/temperature-pill';
 import { LeadCardSkeleton } from './LeadSkeleton';
@@ -85,6 +85,18 @@ export function LeadCard({
         {company && (
           <p className="text-body text-text-muted truncate">{company}</p>
         )}
+
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-label text-text-muted">
+          {lead.primaryPhone && (
+            <span className="inline-flex items-center gap-1.5"><Phone size={13} />{lead.primaryPhone}</span>
+          )}
+          {lead.primaryEmail && (
+            <span className="inline-flex items-center gap-1.5"><Mail size={13} />{lead.primaryEmail}</span>
+          )}
+          {lead.website && (
+            <span className="inline-flex items-center gap-1.5"><Globe2 size={13} />{lead.website}</span>
+          )}
+        </div>
 
         {/* AI summary */}
         {lead.summary ? (

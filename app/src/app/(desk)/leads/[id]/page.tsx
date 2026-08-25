@@ -13,20 +13,17 @@ import type { Metadata } from 'next';
 import type { Lead } from '@/types';
 import { LeadDetail } from '@/components/desk/LeadDetail';
 import { displayName } from '@/lib/format';
+import { getSession } from '@/lib/auth/session';
+import { getLead } from '@/lib/leads/queries';
 
 interface Props {
   params: Promise<{ id: string }>;
 }
 
 async function fetchLead(id: string): Promise<Lead | null> {
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
-    const res = await fetch(`${baseUrl}/api/leads/${id}`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
+  const session = await getSession();
+  if (!session || session.user.role !== 'manager') return null;
+  return getLead(session.orgId, id);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
