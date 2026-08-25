@@ -102,7 +102,12 @@ async function sendLead(lead: QueuedLead) {
       await fetch('/api/uploads/sign', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ kind: asset.kind, mimeType: asset.mimeType, bytes: asset.bytes }),
+        body: JSON.stringify({
+          clientLeadId: lead.clientLeadId,
+          kind: asset.kind,
+          mimeType: asset.mimeType,
+          bytes: asset.bytes,
+        }),
       }),
     ) as { storageKey: string; uploadUrl: string };
     const upload = await fetch(sign.uploadUrl, {
