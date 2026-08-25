@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { createHash, randomBytes, scrypt as nodeScrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 import { and, eq, gt } from 'drizzle-orm';
 import { db } from '@/lib/db';
@@ -7,13 +7,12 @@ import { orgs, sessions, users } from '@/lib/db/schema';
 import type { User } from '@/types';
 import type { SessionContext } from '@/lib/api/guard';
 
-function deriveKey(secret: string, salt: Buffer, length: number): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    nodeScrypt(secret, salt, length, { N: 16_384, r: 8, p: 1 }, (error, key) => {
-      if (error) reject(error);
-      else resolve(key as Buffer);
-    });
-  });
+const encoder = new TextEncoder();
+
+async function credentialKey() {
+  const pepper = process.env.SESSION_SECRET;
+  if (!pepper || pepper.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters.');
+  return crypto.subtle.importKey('raw', encoder.encode(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 export const SESSION_COOKIE = 'session';
 export const COLLECTOR_SESSION_DAYS = 90;
@@ -32,20 +31,16 @@ function publicUser(row: typeof users.$inferSelect): User {
 }
 
 export async function hashSecret(secret: string): Promise<string> {
-  const salt = randomBytes(16);
-  const derived = await deriveKey(secret, salt, 64);
-  return `scrypt$${salt.toString('hex')}$${derived.toString('hex')}`;
+  const signature = await crypto.subtle.sign('HMAC', await credentialKey(), encoder.encode(secret));
+  return `hmac-sha256$${Buffer.from(signature).toString('hex')}`;
 }
 
 export async function verifySecret(secret: string, encoded: string | null): Promise<boolean> {
   if (!encoded) return false;
-  const [algorithm, saltText, hashText] = encoded.split('$');
-  if (algorithm !== 'scrypt' || !saltText || !hashText) return false;
+  const [algorithm, hashText, extra] = encoded.split('$');
+  if (algorithm !== 'hmac-sha256' || !hashText || extra || !/^[0-9a-f]{64}$/i.test(hashText)) return false;
   try {
-    const salt = Buffer.from(saltText, 'hex');
-    const expected = Buffer.from(hashText, 'hex');
-    const actual = await deriveKey(secret, salt, expected.length);
-    return actual.length === expected.length && timingSafeEqual(actual, expected);
+    return crypto.subtle.verify('HMAC', await credentialKey(), Buffer.from(hashText, 'hex'), encoder.encode(secret));
   } catch {
     return false;
   }

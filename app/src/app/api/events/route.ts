@@ -12,9 +12,11 @@ export const POST = handle(async (req) => {
   if (typeof active !== 'boolean') throw new ApiFailure('INVALID_INPUT', 'isActive must be a boolean.');
   const existingActive = await db.select({ id: events.id }).from(events).where(and(eq(events.orgId, session.orgId), eq(events.isActive, true))).limit(1);
   if (!existingActive[0]) active = true;
-  const [event] = await db.transaction(async (tx) => {
-    if (active) await tx.update(events).set({ isActive: false }).where(eq(events.orgId, session.orgId));
-    return tx.insert(events).values({ orgId: session.orgId, name: body.name.trim(), venue: typeof body.venue === 'string' ? body.venue : null, startsOn: body.startsOn, endsOn: body.endsOn, isActive: active }).returning();
-  });
+  const id = crypto.randomUUID();
+  const statements: any[] = [];
+  if (active) statements.push(db.update(events).set({ isActive: false }).where(eq(events.orgId, session.orgId)));
+  statements.push(db.insert(events).values({ id, orgId: session.orgId, name: body.name.trim(), venue: typeof body.venue === 'string' ? body.venue : null, startsOn: body.startsOn, endsOn: body.endsOn, isActive: active }));
+  await db.batch(statements as any);
+  const [event] = await db.select().from(events).where(eq(events.id, id));
   return ok(event, 201);
 });

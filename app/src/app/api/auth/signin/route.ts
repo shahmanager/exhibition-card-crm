@@ -57,8 +57,6 @@ import {
  * once this is used for anything real.
  */
 const MANAGER_ID = process.env.MANAGER_ID ?? 'devam';
-const MANAGER_PASSWORD = process.env.MANAGER_PASSWORD ?? 'devam@bop';
-const BOOTH_PASSWORD = process.env.BOOTH_PASSWORD ?? '1111';
 const ORG_NAME = process.env.DEMO_ORG_NAME ?? 'Demo Industrials';
 
 /** Constant-time compare. A plain `===` on a secret leaks its length and prefix to
@@ -107,6 +105,11 @@ async function ensureOrgAndEvent() {
 }
 
 export const POST = handle(async (request) => {
+  const managerPassword = process.env.MANAGER_PASSWORD;
+  const boothPassword = process.env.BOOTH_PASSWORD;
+  if (!managerPassword || !boothPassword) {
+    throw new ApiFailure('INTERNAL', 'Sign-in credentials are not configured.');
+  }
   const body = (await request.json().catch(() => null)) as {
     name?: unknown;
     password?: unknown;
@@ -134,7 +137,7 @@ export const POST = handle(async (request) => {
 
   const isManagerId = name.toLowerCase() === MANAGER_ID.toLowerCase();
   const role: 'manager' | 'collector' = isManagerId ? 'manager' : 'collector';
-  const expected = isManagerId ? MANAGER_PASSWORD : BOOTH_PASSWORD;
+  const expected = isManagerId ? managerPassword : boothPassword;
 
   if (!secretEquals(password, expected)) {
     recordFailedAttempt(org.id, ip);
@@ -165,8 +168,8 @@ export const POST = handle(async (request) => {
         // The shared secret is still stored hashed per account. It is never the thing
         // checked at login (the env value is), but leaving the column null would break
         // the seeded-account path in /api/auth/login.
-        passwordHash: role === 'manager' ? await hashSecret(MANAGER_PASSWORD) : null,
-        pinHash: role === 'collector' ? await hashSecret(BOOTH_PASSWORD) : null,
+        passwordHash: role === 'manager' ? await hashSecret(managerPassword) : null,
+        pinHash: role === 'collector' ? await hashSecret(boothPassword) : null,
       })
       .returning();
   }

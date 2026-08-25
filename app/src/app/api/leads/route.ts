@@ -25,30 +25,35 @@ export const POST = handle(async (req) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.clientLeadId) || Number.isNaN(Date.parse(body.capturedAt))) {
     throw new ApiFailure('INVALID_INPUT', 'clientLeadId or capturedAt is invalid.');
   }
+  if (body.assets.some((a: any) => !a || !['CARD_IMAGE', 'VOICE_NOTE'].includes(a.kind) || typeof a.storageKey !== 'string' || typeof a.mimeType !== 'string' || typeof a.bytes !== 'number' || typeof a.bytes === 'boolean' || !Number.isInteger(a.bytes) || a.bytes <= 0)) {
+    throw new ApiFailure('INVALID_INPUT', 'Invalid asset.');
+  }
   const now = new Date();
-  const result = await db.transaction(async (tx) => {
-    const existing = await tx.select({ id: leads.id, orgId: leads.orgId }).from(leads).where(eq(leads.clientLeadId, body.clientLeadId)).limit(1);
-    if (existing[0] && existing[0].orgId !== session.orgId) throw new ApiFailure('CONFLICT', 'clientLeadId is already in use.');
-    if (existing[0]) {
-      await tx.update(users).set({ lastSyncAt: now }).where(and(eq(users.id, session.user.id), eq(users.orgId, session.orgId)));
-      return { id: existing[0].id, created: false };
-    }
-    const active = await tx.select({ id: events.id }).from(events).where(and(eq(events.orgId, session.orgId), eq(events.isActive, true))).limit(1);
-    if (!active[0]) throw new ApiFailure('CONFLICT', 'No active event is configured.');
-    const [lead] = await tx.insert(leads).values({
-      orgId: session.orgId, eventId: active[0].id, clientLeadId: body.clientLeadId,
-      capturedById: session.user.id, capturedByName: session.user.name, capturedAt: new Date(body.capturedAt),
-      noteTranscript: typeof body.noteTranscript === 'string' ? body.noteTranscript : null,
-      noteLanguage: typeof body.noteLanguage === 'string' ? body.noteLanguage : null,
-      processingStatus: 'PENDING',
-    }).returning({ id: leads.id });
-    if (body.assets.some((a: any) => !a || !['CARD_IMAGE', 'VOICE_NOTE'].includes(a.kind) || typeof a.storageKey !== 'string' || typeof a.mimeType !== 'string' || typeof a.bytes !== 'number' || typeof a.bytes === 'boolean' || !Number.isInteger(a.bytes) || a.bytes <= 0)) {
-      throw new ApiFailure('INVALID_INPUT', 'Invalid asset.');
-    }
-    if (body.assets.length) await tx.insert(leadAssets).values(body.assets.map((a: any) => ({ leadId: lead.id, kind: a.kind, storageKey: a.storageKey, mimeType: a.mimeType, bytes: a.bytes })));
-    await tx.update(users).set({ lastSyncAt: now }).where(and(eq(users.id, session.user.id), eq(users.orgId, session.orgId)));
-    return { id: lead.id, created: true };
+  const existing = await db.select({ id: leads.id, orgId: leads.orgId }).from(leads).where(eq(leads.clientLeadId, body.clientLeadId)).limit(1);
+  if (existing[0] && existing[0].orgId !== session.orgId) throw new ApiFailure('CONFLICT', 'clientLeadId is already in use.');
+  if (existing[0]) {
+    await db.update(users).set({ lastSyncAt: now }).where(and(eq(users.id, session.user.id), eq(users.orgId, session.orgId)));
+    return ok({ id: existing[0].id }, 200);
+  }
+  const active = await db.select({ id: events.id }).from(events).where(and(eq(events.orgId, session.orgId), eq(events.isActive, true))).limit(1);
+  if (!active[0]) throw new ApiFailure('CONFLICT', 'No active event is configured.');
+  const leadId = crypto.randomUUID();
+  const insertLead = db.insert(leads).values({
+    id: leadId, orgId: session.orgId, eventId: active[0].id, clientLeadId: body.clientLeadId,
+    capturedById: session.user.id, capturedByName: session.user.name, capturedAt: new Date(body.capturedAt),
+    noteTranscript: typeof body.noteTranscript === 'string' ? body.noteTranscript : null,
+    noteLanguage: typeof body.noteLanguage === 'string' ? body.noteLanguage : null,
+    processingStatus: 'PENDING',
   });
+  const statements: any[] = [insertLead];
+  for (const asset of body.assets) {
+    statements.push(db.insert(leadAssets).values({ id: crypto.randomUUID(), leadId, kind: asset.kind, storageKey: asset.storageKey, mimeType: asset.mimeType, bytes: asset.bytes }));
+  }
+  statements.push(db.update(users).set({ lastSyncAt: now }).where(and(eq(users.id, session.user.id), eq(users.orgId, session.orgId))));
+  // A D1 batch is atomic and uses one database round trip, keeping capture under the
+  // Free Worker CPU/subrequest budget.
+  await db.batch(statements as any);
+  const result = { id: leadId, created: true };
   if (result.created) {
     // Next keeps this work inside the function lifecycle after the response is sent.
     // A bare, unawaited self-fetch can be frozen as soon as a serverless response ends.

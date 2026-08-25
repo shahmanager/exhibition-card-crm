@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "carddesk-exhibition",
+  "main": ".open-next/worker.js",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-08-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": true }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "carddesk-exhibition-db",
+      "database_id": "43565af3-5478-4ed5-8548-466d90fcb2ec",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "CARD_MEDIA",
+      "id": "0281a1c63de147aaba12a504f36ea6ae"
+    }
+  ],
+  "vars": {
+    "GEMINI_MODEL_ID": "gemini-3.5-flash-lite",
+    "GEMINI_FALLBACK_MODEL_ID": "gemini-3.1-flash-lite",
+    "DEMO_ORG_NAME": "Demo Industrials",
+    "MANAGER_ID": "devam",
+    "GOAL2_FOLLOWUP_ENABLED": "true"
+  }
+}

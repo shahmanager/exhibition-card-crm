@@ -1,5 +1,9 @@
 node_modules/
 .next/
+.open-next/
+.wrangler/
+.wrangler-bundle/
+cloudflare-env.d.ts
 .env
 .env.local
 .env*.local

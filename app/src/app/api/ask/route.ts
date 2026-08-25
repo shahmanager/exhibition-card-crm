@@ -1,4 +1,4 @@
-import { and, eq, gte, ilike, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, like, lte, or, sql } from 'drizzle-orm';
 import { Type } from '@google/genai';
 import type { AskResponse, Temperature, PipelineStage } from '@/types';
 import { db } from '@/lib/db';
@@ -94,15 +94,15 @@ async function queryRows(orgId: string, filter: AskFilter) {
   const conditions = [eq(leads.orgId, orgId)];
   if (filter.temperature) conditions.push(eq(leads.temperature, filter.temperature));
   if (filter.stage) conditions.push(eq(leads.stage, filter.stage));
-  if (filter.city) conditions.push(ilike(leads.city, `%${filter.city}%`));
-  if (filter.collector) conditions.push(ilike(leads.capturedByName, `%${filter.collector}%`));
+  if (filter.city) conditions.push(like(leads.city, `%${filter.city}%`));
+  if (filter.collector) conditions.push(like(leads.capturedByName, `%${filter.collector}%`));
   if (filter.dateFrom) conditions.push(gte(leads.capturedAt, new Date(`${filter.dateFrom}T00:00:00`)));
   if (filter.dateTo) conditions.push(lte(leads.capturedAt, new Date(`${filter.dateTo}T23:59:59.999`)));
   for (const term of filter.terms) {
-    const like = `%${term}%`;
-    conditions.push(or(ilike(leads.fullName, like), ilike(leads.companyName, like), ilike(leads.city, like), ilike(leads.noteTranscript, like), sql`${leads.extraction}::text ilike ${like}`, sql`${leads.insight}::text ilike ${like}`)!);
+    const pattern = `%${term}%`;
+    conditions.push(or(like(leads.fullName, pattern), like(leads.companyName, pattern), like(leads.city, pattern), like(leads.noteTranscript, pattern), sql`${leads.extraction} like ${pattern}`, sql`${leads.insight} like ${pattern}`)!);
   }
-  return db.select({ id: leads.id, fullName: leads.fullName, companyName: leads.companyName, city: leads.city, temperature: leads.temperature, leadScore: leads.leadScore, insight: leads.insight, capturedByName: leads.capturedByName, capturedAt: leads.capturedAt }).from(leads).where(and(...conditions)).orderBy(sql`${leads.leadScore} desc nulls last`, sql`${leads.capturedAt} desc`).limit(100);
+  return db.select({ id: leads.id, fullName: leads.fullName, companyName: leads.companyName, city: leads.city, temperature: leads.temperature, leadScore: leads.leadScore, insight: leads.insight, capturedByName: leads.capturedByName, capturedAt: leads.capturedAt }).from(leads).where(and(...conditions)).orderBy(sql`${leads.leadScore} is null`, sql`${leads.leadScore} desc`, sql`${leads.capturedAt} desc`).limit(100);
 }
 
 async function answer(question: string, rows: Awaited<ReturnType<typeof queryRows>>) {

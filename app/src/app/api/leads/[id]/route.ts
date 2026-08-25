@@ -42,9 +42,9 @@ export const PATCH = handle(async (req, ctx) => {
   }
   for (const key of ['stage', 'verified', 'noteTranscript']) if (key in body) set[key] = body[key];
   const changed = Object.keys(set).filter((key) => key !== 'updatedAt');
-  await db.transaction(async (tx) => {
-    await tx.update(leads).set(set).where(and(eq(leads.id, id), eq(leads.orgId, session.orgId)));
-    await tx.insert(leadActivities).values({ leadId: id, authorId: session.user.id, authorName: session.user.name, kind: 'SYSTEM', body: `Updated ${changed.join(', ') || 'lead'}.` });
-  });
+  await db.batch([
+    db.update(leads).set(set).where(and(eq(leads.id, id), eq(leads.orgId, session.orgId))),
+    db.insert(leadActivities).values({ id: crypto.randomUUID(), leadId: id, authorId: session.user.id, authorName: session.user.name, kind: 'SYSTEM', body: `Updated ${changed.join(', ') || 'lead'}.` }),
+  ] as any);
   return ok(await getLead(session.orgId, id));
 });

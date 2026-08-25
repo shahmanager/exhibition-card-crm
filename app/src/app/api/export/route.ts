@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, desc, eq, like, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { leads } from '@/lib/db/schema';
 import { requireManager } from '@/lib/api/guard';
@@ -23,7 +23,7 @@ export const GET = handle(async (req) => {
   if (stage) { if (!['NEW', 'CONTACTED', 'QUALIFIED', 'WON', 'LOST'].includes(stage)) throw new ApiFailure('INVALID_INPUT', 'stage is invalid.'); conditions.push(eq(leads.stage, stage as any)); }
   if (capturedById) conditions.push(eq(leads.capturedById, capturedById));
   if (needsReview !== null) { if (needsReview !== 'true' && needsReview !== 'false') throw new ApiFailure('INVALID_INPUT', 'needsReview must be a boolean.'); conditions.push(eq(leads.needsReview, needsReview === 'true')); }
-  if (q) { const like = `%${q}%`; conditions.push(or(ilike(leads.fullName, like), ilike(leads.companyName, like), ilike(leads.noteTranscript, like), sql`${leads.extraction}::text ilike ${like}`, sql`${leads.insight}::text ilike ${like}`)!); }
+  if (q) { const pattern = `%${q}%`; conditions.push(or(like(leads.fullName, pattern), like(leads.companyName, pattern), like(leads.noteTranscript, pattern), sql`${leads.extraction} like ${pattern}`, sql`${leads.insight} like ${pattern}`)!); }
   const rows = await db.select().from(leads).where(and(...conditions)).orderBy(desc(leads.capturedAt));
   const columns = ['id', 'orgId', 'eventId', 'clientLeadId', 'capturedById', 'capturedByName', 'capturedAt', 'noteTranscript', 'noteLanguage', 'noteTranscriptEn', 'extraction', 'insight', 'fullName', 'companyName', 'city', 'primaryPhone', 'primaryEmail', 'temperature', 'leadScore', 'processingStatus', 'processingError', 'processedAt', 'processingAttempts', 'stage', 'verified', 'needsReview', 'duplicateOfLeadId', 'createdAt', 'updatedAt'];
   const lines = [columns.join(','), ...rows.map((row) => columns.map((column) => csvCell((row as Record<string, unknown>)[column])).join(','))];

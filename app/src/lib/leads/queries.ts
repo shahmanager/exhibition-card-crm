@@ -1,5 +1,5 @@
 import { getSignedUrl } from '@/lib/storage';
-import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, like, lt, or } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { leadActivities, leadAssets, leads } from '@/lib/db/schema';
 
@@ -46,18 +46,25 @@ export async function listLeadSummaries(orgId: string, params: URLSearchParams) 
     if (needsReview !== 'true' && needsReview !== 'false') throw new Error('needsReview must be a boolean');
     conditions.push(eq(leads.needsReview, needsReview === 'true'));
   }
-  if (q) conditions.push(or(ilike(leads.fullName, `%${q}%`), ilike(leads.companyName, `%${q}%`), ilike(leads.noteTranscript, `%${q}%`), sql`${leads.insight}::text ilike ${`%${q}%`}`)!);
-  if (cursor) conditions.push(sql`(${leads.capturedAt}, ${leads.id}) < (${new Date(cursor.capturedAt)}, ${cursor.id})`);
+  if (q) conditions.push(or(like(leads.fullName, `%${q}%`), like(leads.companyName, `%${q}%`), like(leads.noteTranscript, `%${q}%`), like(leads.insight, `%${q}%`))!);
+  if (cursor) {
+    const capturedAt = new Date(cursor.capturedAt);
+    conditions.push(or(lt(leads.capturedAt, capturedAt), and(eq(leads.capturedAt, capturedAt), lt(leads.id, cursor.id)))!);
+  }
 
   const rows = await db.select({
     id: leads.id, fullName: leads.fullName, companyName: leads.companyName,
     temperature: leads.temperature, leadScore: leads.leadScore,
-    summary: sql<string | null>`${leads.insight}->>'summary'`, stage: leads.stage,
+    insight: leads.insight, stage: leads.stage,
     processingStatus: leads.processingStatus, capturedByName: leads.capturedByName,
     capturedAt: leads.capturedAt, needsReview: leads.needsReview,
   }).from(leads).where(and(...conditions)).orderBy(desc(leads.capturedAt), desc(leads.id)).limit(rawLimit + 1);
   const hasMore = rows.length > rawLimit;
-  const items = rows.slice(0, rawLimit).map((row) => ({ ...row, capturedAt: row.capturedAt.toISOString() }));
+  const items = rows.slice(0, rawLimit).map(({ insight, ...row }) => ({
+    ...row,
+    summary: insight?.summary ?? null,
+    capturedAt: row.capturedAt.toISOString(),
+  }));
   return { items, nextCursor: hasMore ? encodeCursor({ capturedAt: rows[rawLimit - 1].capturedAt.toISOString(), id: rows[rawLimit - 1].id }) : null };
 }
 

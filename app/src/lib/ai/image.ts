@@ -13,33 +13,10 @@
  */
 export async function downscaleImage(
   imageBuffer: Buffer,
-  maxDimension = 1600
+  _maxDimension = 1600
 ): Promise<Buffer> {
-  if (!imageBuffer || imageBuffer.length === 0) {
-    return imageBuffer;
-  }
-
-  try {
-    // Attempt dynamic sharp load if available in runtime environment
-    const sharp = require('sharp');
-    const metadata = await sharp(imageBuffer).metadata();
-    
-    if (metadata.width && metadata.height) {
-      if (metadata.width > maxDimension || metadata.height > maxDimension) {
-        const isWidthLonger = metadata.width >= metadata.height;
-        const resizeOpts = isWidthLonger
-          ? { width: maxDimension }
-          : { height: maxDimension };
-        
-        return await sharp(imageBuffer)
-          .resize(resizeOpts)
-          .toBuffer();
-      }
-    }
-    return imageBuffer;
-  } catch (_err) {
-    // Fallback: If sharp is not installed or native bindings are missing, return buffer as-is
-    // while logging a notice.
-    return imageBuffer;
-  }
+  // Collect Mode already resizes to a 1600 px long edge before the capture is queued.
+  // Avoiding a native server-side image library keeps the Worker below the Free-plan
+  // bundle/CPU limits and avoids copying personal-card images a second time.
+  return imageBuffer;
 }

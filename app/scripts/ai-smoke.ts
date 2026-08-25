@@ -7,7 +7,6 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
-import sharp from 'sharp';
 
 import { extractCardImage } from '../src/lib/ai/card-extraction';
 import { transcribeAudioNote } from '../src/lib/ai/conversation';
@@ -32,6 +31,8 @@ async function syntheticCard(): Promise<Buffer> {
         <text x="80" y="595" font-size="30">GSTIN: 27AAAAA0000A1Z5</text>
       </g>
     </svg>`;
+  const packageName = 'sharp';
+  const sharp = (await import(packageName)).default;
   return sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer();
 }
 
