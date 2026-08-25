@@ -168,6 +168,12 @@ async function main() {
     const insight: ConversationInsight | null = done
       ? {
           interestedIn: note.split(',')[0],
+          requirements: [note.split(',')[0]],
+          quantities: [],
+          commercialSignals: [],
+          constraints: [],
+          commitments: ['Call and send quote'],
+          followUpQuestions: ['What quantity is required?'],
           painPoint: null,
           budgetSignal: null,
           timeline: null,

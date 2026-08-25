@@ -56,3 +56,25 @@ test('dashboard summaries carry the contact channels managers need at a glance',
     assert.match(card, new RegExp(field));
   }
 });
+
+test('voice notes become a structured AI meeting brief instead of only a transcript', async () => {
+  const [conversation, detail] = await Promise.all([
+    readFile(new URL('../src/lib/ai/conversation.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/desk/LeadDetail.tsx', import.meta.url), 'utf8'),
+  ]);
+
+  for (const field of [
+    'requirements',
+    'quantities',
+    'commercialSignals',
+    'constraints',
+    'commitments',
+    'followUpQuestions',
+  ]) {
+    assert.match(conversation, new RegExp(field));
+    assert.match(detail, new RegExp(field));
+  }
+  assert.match(conversation, /precise CRM meeting brief/i);
+  assert.match(detail, /AI meeting brief/);
+  assert.match(detail, /Verbatim transcription/);
+});

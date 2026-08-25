@@ -62,6 +62,18 @@ export interface CardExtraction {
 /** Structured from what the collector said about the conversation. */
 export interface ConversationInsight {
   interestedIn: string | null;
+  /** Exact requirements/specifications explicitly mentioned in the voice note. */
+  requirements: string[];
+  /** Explicit quantities, pack sizes, dimensions, or volumes; empty when unstated. */
+  quantities: string[];
+  /** Quote, pricing, order, repeat-purchase, delivery, or budget signals. */
+  commercialSignals: string[];
+  /** Technical constraints, pain points, objections, or supplier problems. */
+  constraints: string[];
+  /** Promises or agreed actions by either side. */
+  commitments: string[];
+  /** Important missing information the salesperson should ask next. */
+  followUpQuestions: string[];
   painPoint: string | null;
   budgetSignal: string | null;
   timeline: string | null;

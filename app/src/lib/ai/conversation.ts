@@ -26,6 +26,36 @@ export const CONVERSATION_INSIGHT_SCHEMA = {
   type: Type.OBJECT,
   properties: {
     interestedIn: { type: Type.STRING, nullable: true, description: 'Products, services or units visitor inquired about' },
+    requirements: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Exact product, model, dimension, specification, application, compatibility, or service requirements explicitly stated',
+    },
+    quantities: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Every explicit quantity, pack size, dimension, order volume, or frequency mentioned; empty if none was stated',
+    },
+    commercialSignals: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Explicit quote, price, order, repeat purchase, budget, delivery, or procurement signals',
+    },
+    constraints: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Technical constraints, pain points, objections, incumbent supplier problems, deadlines, or approval dependencies',
+    },
+    commitments: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Who agreed or promised to do what, preserving ownership and timing; empty if nothing was agreed',
+    },
+    followUpQuestions: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Specific unanswered questions the salesperson should ask next; phrase as questions and never as known facts',
+    },
     painPoint: { type: Type.STRING, nullable: true, description: 'Problems, challenges, or current supplier issues mentioned' },
     budgetSignal: { type: Type.STRING, nullable: true, description: 'Budget, pricing, or price-range mentioned' },
     timeline: { type: Type.STRING, nullable: true, description: 'Required delivery timeframe or deadline (e.g., by Diwali, next month)' },
@@ -50,10 +80,10 @@ export const CONVERSATION_INSIGHT_SCHEMA = {
     },
     summary: {
       type: Type.STRING,
-      description: 'One crisp sentence summarizing the interaction for a salesperson scanning a dashboard list',
+      description: 'A precise CRM meeting brief in 2-4 short sentences preserving exact products/specifications, quantities, commercial intent, constraints, timing, and agreed follow-up. Never invent missing facts',
     },
   },
-  required: ['temperature', 'leadScore', 'scoreReason', 'tags', 'summary'],
+  required: ['requirements', 'quantities', 'commercialSignals', 'constraints', 'commitments', 'followUpQuestions', 'temperature', 'leadScore', 'scoreReason', 'tags', 'summary'],
 };
 
 const INSIGHT_SYSTEM_INSTRUCTION = `
@@ -69,7 +99,9 @@ CRITICAL BUYING INTENT RULES:
    - Casual greeting, no specific interest, or brief hello -> COLD (0-30 score).
 2. DO NOT SCORE BASED ON JOB TITLE: A CEO or Managing Director who simply handed over a card without expressed interest is COLD. Intent is in what they SAID, not their title.
 3. SCORE REASON MUST QUOTE VERBATIM WORDS: Quote the visitor's actual words in scoreReason (e.g., Visitor asked for "quote for 200 units by Diwali").
-4. SUMMARY: Exactly one sentence summarizing the core ask and timeline.
+4. MEETING BRIEF: Produce a precise CRM meeting brief, not a generic transcript summary. Preserve exact product names, dimensions/specifications, quantities, commercial intent, constraints, timing, and who committed to each next step. Use 2-4 short sentences. Never invent an unstated fact.
+5. STRUCTURED DETAILS: Put each explicitly spoken requirement, quantity/specification, commercial signal, constraint, and commitment in its matching array. Keep arrays empty when the note does not contain that information.
+6. FOLLOW-UP QUESTIONS: Identify the specific missing facts needed to progress the sale (for example quantity, application, deadline, delivery location, or budget). Phrase these as questions, never as facts the visitor already supplied.
 `;
 
 /**
@@ -159,6 +191,12 @@ export async function structureConversation(
   if (!noteTextEn || !noteTextEn.trim()) {
     return {
       interestedIn: null,
+      requirements: [],
+      quantities: [],
+      commercialSignals: [],
+      constraints: [],
+      commitments: [],
+      followUpQuestions: [],
       painPoint: null,
       budgetSignal: null,
       timeline: null,
@@ -219,6 +257,12 @@ export async function structureConversation(
 
           const insightResult: ConversationInsight = {
             interestedIn: parsed.interestedIn?.trim() || null,
+            requirements: Array.isArray(parsed.requirements) ? parsed.requirements.map((item) => item.trim()).filter(Boolean) : [],
+            quantities: Array.isArray(parsed.quantities) ? parsed.quantities.map((item) => item.trim()).filter(Boolean) : [],
+            commercialSignals: Array.isArray(parsed.commercialSignals) ? parsed.commercialSignals.map((item) => item.trim()).filter(Boolean) : [],
+            constraints: Array.isArray(parsed.constraints) ? parsed.constraints.map((item) => item.trim()).filter(Boolean) : [],
+            commitments: Array.isArray(parsed.commitments) ? parsed.commitments.map((item) => item.trim()).filter(Boolean) : [],
+            followUpQuestions: Array.isArray(parsed.followUpQuestions) ? parsed.followUpQuestions.map((item) => item.trim()).filter(Boolean) : [],
             painPoint: parsed.painPoint?.trim() || null,
             budgetSignal: parsed.budgetSignal?.trim() || null,
             timeline: parsed.timeline?.trim() || null,

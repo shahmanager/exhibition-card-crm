@@ -46,6 +46,18 @@ async function patchLead(id: string, patch: Record<string, unknown>): Promise<vo
   }
 }
 
+function InsightList({ label, items }: { label: string; items: string[] | undefined }) {
+  if (!items?.length) return null;
+  return (
+    <div>
+      <p className="text-label uppercase text-text-muted">{label}</p>
+      <ul className="mt-1 list-disc space-y-1 pl-5 text-body text-text">
+        {items.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </div>
+  );
+}
+
 export function LeadDetail({ initialLead }: { initialLead: Lead }) {
   const router = useRouter();
   const [lead, setLead] = useState<Lead>(initialLead);
@@ -370,50 +382,17 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
             </section>
           )}
 
-          {/* ── Conversation notes — three visually distinct blocks ── */}
+          {/* ── Conversation intelligence — AI brief first, transcript as audit trail ── */}
           {(lead.noteTranscript || lead.noteTranscriptEn || lead.insight) && !isPending && (
             <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-4">
-              <h2 className="text-card-title text-text">Conversation</h2>
+              <h2 className="text-card-title text-text">Conversation intelligence</h2>
 
-              {voiceNoteUrl && (
-                <div className="space-y-1.5">
-                  <p className="text-label uppercase text-text-muted">Recorded voice note</p>
-                  <audio className="w-full" controls preload="metadata" src={voiceNoteUrl}>
-                    Your browser cannot play this voice note.
-                  </audio>
-                </div>
-              )}
-
-              {/* Original note in spoken language */}
-              {lead.noteTranscript && (
-                <div className="space-y-1.5">
-                  <p className="text-label uppercase text-text-muted">Original transcription</p>
-                  <p className="text-body text-text whitespace-pre-wrap italic bg-surface-2 rounded-control px-4 py-3">
-                    {lead.noteTranscript}
-                  </p>
-                  {lead.noteLanguage && lead.noteLanguage !== 'en' && (
-                    <p className="text-label text-text-muted">Language: {lead.noteLanguage}</p>
-                  )}
-                </div>
-              )}
-
-              {/* English translation */}
-              {lead.noteTranscriptEn && lead.noteTranscriptEn !== lead.noteTranscript && (
-                <div className="space-y-1.5">
-                  <p className="text-label uppercase text-text-muted">English translation</p>
-                  <p className="text-body text-text-muted whitespace-pre-wrap bg-surface-2/50 rounded-control px-4 py-3">
-                    {lead.noteTranscriptEn}
-                  </p>
-                </div>
-              )}
-
-              {/* AI structured read */}
               {lead.insight && (
-                <div className="space-y-3 border-t border-border pt-4">
-                  <p className="text-label uppercase text-text-muted">AI read</p>
+                <div className="space-y-4 rounded-control bg-accent/5 p-4">
+                  <p className="text-label uppercase text-accent">AI meeting brief</p>
 
                   {lead.insight.summary && (
-                    <p className="text-body text-text">{lead.insight.summary}</p>
+                    <p className="text-card-title text-text">{lead.insight.summary}</p>
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
@@ -449,6 +428,15 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                     )}
                   </div>
 
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <InsightList label="Requirements and specifications" items={lead.insight.requirements} />
+                    <InsightList label="Quantities and dimensions" items={lead.insight.quantities} />
+                    <InsightList label="Commercial signals" items={lead.insight.commercialSignals} />
+                    <InsightList label="Constraints and objections" items={lead.insight.constraints} />
+                    <InsightList label="Commitments" items={lead.insight.commitments} />
+                    <InsightList label="Questions for follow-up" items={lead.insight.followUpQuestions} />
+                  </div>
+
                   {lead.insight.tags.length > 0 && (
                     <div className="flex flex-wrap gap-2">
                       {lead.insight.tags.map((tag) => (
@@ -463,6 +451,39 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                   )}
                 </div>
               )}
+
+              <details className="rounded-control border border-border px-4 py-3">
+                <summary className="cursor-pointer text-body text-text-muted">Verbatim transcription, translation, and recording</summary>
+                <div className="mt-4 space-y-4">
+                  {voiceNoteUrl && (
+                    <div className="space-y-1.5">
+                      <p className="text-label uppercase text-text-muted">Recorded voice note</p>
+                      <audio className="w-full" controls preload="metadata" src={voiceNoteUrl}>
+                        Your browser cannot play this voice note.
+                      </audio>
+                    </div>
+                  )}
+                  {lead.noteTranscript && (
+                    <div className="space-y-1.5">
+                      <p className="text-label uppercase text-text-muted">Original transcription</p>
+                      <p className="whitespace-pre-wrap rounded-control bg-surface-2 px-4 py-3 text-body text-text">
+                        {lead.noteTranscript}
+                      </p>
+                      {lead.noteLanguage && lead.noteLanguage !== 'en' && (
+                        <p className="text-label text-text-muted">Language: {lead.noteLanguage}</p>
+                      )}
+                    </div>
+                  )}
+                  {lead.noteTranscriptEn && lead.noteTranscriptEn !== lead.noteTranscript && (
+                    <div className="space-y-1.5">
+                      <p className="text-label uppercase text-text-muted">English translation</p>
+                      <p className="whitespace-pre-wrap rounded-control bg-surface-2/50 px-4 py-3 text-body text-text-muted">
+                        {lead.noteTranscriptEn}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </details>
             </section>
           )}
 
