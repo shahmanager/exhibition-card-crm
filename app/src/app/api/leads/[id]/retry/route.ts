@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { leadActivities, leads } from '@/lib/db/schema';
 import { requireManager } from '@/lib/api/guard';
 import { ApiFailure, handle, ok } from '@/lib/api/respond';
+import { after } from 'next/server';
+import { processLead } from '@/lib/ai/pipeline';
 
 export const POST = handle(async (req, ctx) => {
   const session = await requireManager();
@@ -13,6 +15,9 @@ export const POST = handle(async (req, ctx) => {
     db.update(leads).set({ processingStatus: 'PENDING', processingAttempts: 0, processingError: null, updatedAt: new Date() }).where(eq(leads.id, id)),
     db.insert(leadActivities).values({ id: crypto.randomUUID(), leadId: id, authorId: session.user.id, authorName: session.user.name, kind: 'SYSTEM', body: 'Processing retry requested.' }),
   ] as any);
-  void fetch(new URL(`/api/process/${id}`, req.url), { method: 'POST', headers: { 'x-internal-token': process.env.INTERNAL_TOKEN ?? '' } }).catch(() => undefined);
+  after(async () => {
+    const processed = await processLead(id);
+    if (!processed.success) console.error(`[API retry] Processing failed for lead ${id}: ${processed.error}`);
+  });
   return ok({ queued: true });
 });

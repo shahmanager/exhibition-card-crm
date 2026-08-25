@@ -12,6 +12,7 @@
  */
 
 import { GoogleGenAI } from '@google/genai';
+import { httpStatusFromError } from './error-status';
 
 export interface AIUsageStats {
   promptTokens?: number;
@@ -101,10 +102,10 @@ export async function executeAiCall<T>(
         };
       } catch (err: any) {
         lastError = err;
-        const statusCode = err?.status || err?.statusCode || (err?.message?.includes('400') ? 400 : err?.message?.includes('429') ? 429 : 500);
+        const statusCode = httpStatusFromError(err) ?? 500;
 
       // Rule: NEVER retry a 400 (bad input / prompt)
-        if (statusCode === 400 || err?.message?.includes('INVALID_ARGUMENT')) {
+        if (statusCode === 400) {
           console.error(
             `[AI Pipeline Log] leadId=${leadId} op=${operationName} model=${modelId} status=FAILED_400 ` +
             `error="400 Bad Request — stopping immediately, no retry"`

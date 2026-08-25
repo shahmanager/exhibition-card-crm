@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import { ApiFailure, handle } from '@/lib/api/respond';
 import { requireUser } from '@/lib/api/guard';
 import { getSignedUploadUrl } from '@/lib/storage';
@@ -25,7 +23,9 @@ export const POST = handle(async (request) => {
   if (typeof namespace !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(namespace) || namespace.length > 100) {
     throw new ApiFailure('INVALID_INPUT', 'leadId or clientLeadId is required.');
   }
-  const key = `${session.orgId}/${namespace}/${kind.toLowerCase()}-${randomUUID()}`;
+  // Deterministic per capture/kind: retries overwrite instead of consuming another
+  // permanent KV object and leaking an orphaned upload.
+  const key = `${session.orgId}/${namespace}/${kind.toLowerCase()}`;
   const uploadUrl = await getSignedUploadUrl(key, body.mimeType, body.bytes);
   return Response.json({ storageKey: key, uploadUrl });
 });

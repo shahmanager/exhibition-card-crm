@@ -22,6 +22,7 @@
 
 import { ApiFailure } from './respond';
 import type { Role, User } from '@/types';
+import { timingSafeEqual } from 'node:crypto';
 
 export interface SessionContext {
   user: User;
@@ -80,8 +81,6 @@ export function requireInternalToken(req: Request): void {
   const got = req.headers.get('x-internal-token') ?? '';
   const a = Buffer.from(got);
   const b = Buffer.from(expected);
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { timingSafeEqual } = require('node:crypto') as typeof import('node:crypto');
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
     throw new ApiFailure('FORBIDDEN', 'Invalid internal token.');
   }
