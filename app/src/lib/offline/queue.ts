@@ -96,13 +96,14 @@ async function jsonOrThrow(response: Response) {
   return response.json();
 }
 
-async function sendLead(lead: QueuedLead) {
+async function sendLead(lead: QueuedLead, signal: AbortSignal) {
   const uploadedAssets: CreateLeadRequest['assets'] = [];
   for (const asset of lead.assets) {
     const mimeType = baseMediaMimeType(asset.mimeType);
     const sign = await jsonOrThrow(
       await fetch('/api/uploads/sign', {
         method: 'POST',
+        signal,
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           clientLeadId: lead.clientLeadId,
@@ -114,6 +115,7 @@ async function sendLead(lead: QueuedLead) {
     ) as { storageKey: string; uploadUrl: string };
     const upload = await fetch(sign.uploadUrl, {
       method: 'PUT',
+      signal,
       headers: { 'content-type': mimeType },
       body: asset.blob,
     });
@@ -123,6 +125,7 @@ async function sendLead(lead: QueuedLead) {
 
   await jsonOrThrow(await fetch('/api/leads', {
     method: 'POST',
+    signal,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       clientLeadId: lead.clientLeadId,
@@ -134,18 +137,33 @@ async function sendLead(lead: QueuedLead) {
   }));
 }
 
-export async function drainQueue() {
+async function drainQueueOnce(timeoutMs: number) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   const now = Date.now();
-  const leads = (await listQueuedLeads()).filter((lead) => lead.nextAttemptAt <= now);
-  for (const lead of leads) {
-    try {
-      await sendLead(lead);
-      await removeLead(lead.clientLeadId);
-    } catch (error) {
-      await deferLead(lead, error);
+  try {
+    const leads = (await listQueuedLeads()).filter((lead) => lead.nextAttemptAt <= now);
+    for (const lead of leads) {
+      try {
+        await sendLead(lead, controller.signal);
+        await removeLead(lead.clientLeadId);
+      } catch (error) {
+        await deferLead(lead, error);
+        if (controller.signal.aborted) break;
+      }
     }
+    return countQueuedLeads();
+  } finally {
+    window.clearTimeout(timeout);
   }
-  return countQueuedLeads();
+}
+
+let activeDrain: Promise<number> | null = null;
+
+export function drainQueue(timeoutMs = 8_000): Promise<number> {
+  if (activeDrain) return activeDrain;
+  activeDrain = drainQueueOnce(timeoutMs).finally(() => { activeDrain = null; });
+  return activeDrain;
 }
 
 export function startQueueWorker(onCount?: (count: number) => void) {

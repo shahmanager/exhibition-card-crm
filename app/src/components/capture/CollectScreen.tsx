@@ -3,7 +3,8 @@
 import { Camera, Check, Images, Mic, Square, Trash2, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { downscaleImage, HeldRecorder, photoLooksReadable, startSpeechRecognition, type Recording } from '@/lib/media/capture';
-import { countQueuedLeads, discardQueuedLead, drainQueue, enqueueLead, newClientLeadId, startQueueWorker } from '@/lib/offline/queue';
+import { groupCaptureAssets } from '@/lib/media/batch';
+import { countQueuedLeads, discardQueuedLead, drainQueue, enqueueLead, newClientLeadId, startQueueWorker, type QueuedAsset } from '@/lib/offline/queue';
 import type { User } from '@/types';
 import { SignOutButton } from '@/components/auth/SignOutButton';
 
@@ -94,18 +95,29 @@ export default function CollectScreen() {
     if ((!photos.length && !recording) || saving || recordingActive) return;
     setSaving(true);
     try {
-      const captures = photos.length ? photos : [null];
+      const cardAssets: QueuedAsset[] = photos.map((photo) => ({
+        kind: 'CARD_IMAGE', blob: photo, mimeType: photo.type || 'image/jpeg', bytes: photo.size,
+      }));
+      const voiceAsset: QueuedAsset | null = recording ? {
+        kind: 'VOICE_NOTE', blob: recording.blob,
+        mimeType: recording.blob.type || 'audio/webm', bytes: recording.blob.size,
+      } : null;
+      const captures = groupCaptureAssets(cardAssets, voiceAsset);
       const clientLeadIds: string[] = [];
-      for (const photo of captures) {
-        const assets = [];
-        if (photo) assets.push({ kind: 'CARD_IMAGE' as const, blob: photo, mimeType: photo.type || 'image/jpeg', bytes: photo.size });
-        if (recording) assets.push({ kind: 'VOICE_NOTE' as const, blob: recording.blob, mimeType: recording.blob.type || 'audio/webm', bytes: recording.blob.size });
+      for (const assets of captures) {
         const clientLeadId = newClientLeadId();
         clientLeadIds.push(clientLeadId);
-        await enqueueLead({ clientLeadId, capturedAt: new Date().toISOString(), noteTranscript: transcript || null, noteLanguage: transcript ? 'en-IN' : null, assets });
+        const singleConversation = captures.length === 1;
+        await enqueueLead({
+          clientLeadId,
+          capturedAt: new Date().toISOString(),
+          noteTranscript: singleConversation && transcript ? transcript : null,
+          noteLanguage: singleConversation && transcript ? 'en-IN' : null,
+          assets,
+        });
       }
       lastSavedIdsRef.current = clientLeadIds;
-      const remaining = await drainQueue();
+      const remaining = await drainQueue(8_000);
       setQueued(remaining);
       setUndoVisible(remaining > 0);
       if (remaining > 0) window.setTimeout(() => setUndoVisible(false), 10_000);
