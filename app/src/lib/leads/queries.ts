@@ -2,12 +2,33 @@ import { getSignedUrl } from '@/lib/storage';
 import { and, asc, desc, eq, like, lt, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { leadActivities, leadAssets, leads } from '@/lib/db/schema';
+import type { ConversationInsight } from '@/types';
 
 const limitMax = 200;
 const temperatures = new Set(['HOT', 'WARM', 'COLD']);
 const stages = new Set(['NEW', 'CONTACTED', 'QUALIFIED', 'WON', 'LOST']);
 
 type Cursor = { capturedAt: string; id: string };
+
+function parseWrittenNotes(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map((item) => item.trim());
+  if (typeof value !== 'string' || !value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map((item) => item.trim())
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function productsWantedForSummary(insight: ConversationInsight | null, writtenNotes: string[]): string[] {
+  const structured = [insight?.interestedIn, ...(insight?.requirements ?? [])]
+    .filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
+    .map((item) => item.trim());
+  return [...new Set(structured.length ? structured : writtenNotes)].slice(0, 3);
+}
 
 export function parseLeadLimit(value: string | null): number {
   const limit = Number(value ?? 25);
@@ -63,23 +84,24 @@ export async function listLeadSummaries(orgId: string, params: URLSearchParams) 
     id: leads.id, fullName: leads.fullName, companyName: leads.companyName,
     primaryPhone: leads.primaryPhone, primaryEmail: leads.primaryEmail,
     website: sql<string | null>`json_extract(${leads.extraction}, '$.website')`,
+    writtenNotesJson: sql<string | null>`json_extract(${leads.extraction}, '$.writtenNotes')`,
     temperature: leads.temperature, leadScore: leads.leadScore,
     insight: leads.insight, stage: leads.stage,
     processingStatus: leads.processingStatus, capturedByName: leads.capturedByName,
     capturedAt: leads.capturedAt, needsReview: leads.needsReview,
   }).from(leads).where(and(...conditions)).orderBy(desc(leads.capturedAt), desc(leads.id)).limit(rawLimit + 1);
   const hasMore = rows.length > rawLimit;
-  const items = rows.slice(0, rawLimit).map(({ insight, ...row }) => ({
-    ...row,
-    summary: insight?.summary ?? null,
-    intentType: insight?.intentType ?? null,
-    productsWanted: [...new Set([
-      insight?.interestedIn,
-      ...(insight?.requirements ?? []),
-    ].filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map((item) => item.trim()))].slice(0, 3),
-    nextAction: insight?.nextAction ?? null,
-    capturedAt: row.capturedAt.toISOString(),
-  }));
+  const items = rows.slice(0, rawLimit).map(({ insight, writtenNotesJson, ...row }) => {
+    const writtenNotes = parseWrittenNotes(writtenNotesJson);
+    return {
+      ...row,
+      summary: insight?.summary ?? writtenNotes[0] ?? null,
+      intentType: insight?.intentType ?? null,
+      productsWanted: productsWantedForSummary(insight, writtenNotes),
+      nextAction: insight?.nextAction ?? null,
+      capturedAt: row.capturedAt.toISOString(),
+    };
+  });
   return { items, nextCursor: hasMore ? encodeCursor({ capturedAt: rows[rawLimit - 1].capturedAt.toISOString(), id: rows[rawLimit - 1].id }) : null };
 }
 

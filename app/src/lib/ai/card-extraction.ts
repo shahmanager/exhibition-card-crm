@@ -198,6 +198,9 @@ export async function extractCardImage(
           const cleanedEmails = Array.isArray(parsed.emails)
             ? parsed.emails.map((e) => e.trim().toLowerCase()).filter(Boolean)
             : [];
+          const cleanedWrittenNotes = Array.isArray(parsed.writtenNotes)
+            ? parsed.writtenNotes.map((note) => note.trim()).filter(Boolean)
+            : [];
 
           // Ensure fieldConfidence defaults if missing
           const confidence: Record<string, Confidence> = {
@@ -207,6 +210,7 @@ export async function extractCardImage(
             phones: parsed.fieldConfidence?.phones || 'HIGH',
             emails: parsed.fieldConfidence?.emails || 'HIGH',
             gstin: parsed.fieldConfidence?.gstin || (validatedGstin ? 'HIGH' : 'LOW'),
+            writtenNotes: parsed.fieldConfidence?.writtenNotes || (cleanedWrittenNotes.length ? 'MEDIUM' : 'HIGH'),
             ...(parsed.fieldConfidence || {}),
           };
 
@@ -224,9 +228,7 @@ export async function extractCardImage(
             otherRelevantDetails: Array.isArray(parsed.otherRelevantDetails)
               ? parsed.otherRelevantDetails.map((detail) => detail.trim()).filter(Boolean)
               : [],
-            writtenNotes: Array.isArray(parsed.writtenNotes)
-              ? parsed.writtenNotes.map((note) => note.trim()).filter(Boolean)
-              : [],
+            writtenNotes: cleanedWrittenNotes,
             city: parsed.city?.trim() || null,
             state: parsed.state?.trim() || null,
             country: parsed.country?.trim() || null,

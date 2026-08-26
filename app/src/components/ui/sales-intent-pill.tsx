@@ -20,11 +20,10 @@ const STYLES: Record<SalesIntent, string> = {
 };
 
 export function SalesIntentPill({ value }: { value: SalesIntent | null | undefined }) {
-  if (!value) return null;
+  if (!value || !LABELS[value]) return null;
   return (
     <span className={cn('inline-flex rounded-lg border px-2 py-0.5 text-label uppercase', STYLES[value])}>
       {LABELS[value]}
     </span>
   );
 }
-

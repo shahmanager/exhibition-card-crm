@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { productsWantedForSummary } from '../src/lib/leads/queries';
+
+test('dashboard falls back to the written photo note if conversation analysis is unavailable', () => {
+  assert.deepEqual(
+    productsWantedForSummary(null, ['Need black ink and 12.7 mm cartridges']),
+    ['Need black ink and 12.7 mm cartridges'],
+  );
+});
 
 test('card vision extracts handwritten sales notes from the entire photo', async () => {
   const [types, extraction] = await Promise.all([
@@ -63,4 +71,3 @@ test('dashboard and lead detail make product needs and written notes prominent',
   assert.match(detail, /Written on photo/i);
   assert.match(detail, /intentEvidence/);
 });
-
