@@ -19,7 +19,7 @@
  */
 
 import { useState, useCallback } from 'react';
-import { ZoomIn, RefreshCw, AlertCircle, ArrowLeft, Trash2 } from 'lucide-react';
+import { ZoomIn, RefreshCw, AlertCircle, ArrowLeft, PackageSearch, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { CardExtraction, Lead, PipelineStage } from '@/types';
@@ -32,6 +32,7 @@ import { ActivityTimeline } from '@/components/desk/ActivityTimeline';
 import { ActionButtons } from '@/components/desk/ActionButtons';
 import { displayName, absoluteTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { SalesIntentPill } from '@/components/ui/sales-intent-pill';
 
 /** Handles PATCH /api/leads/[id] for a single field. */
 async function patchLead(id: string, patch: Record<string, unknown>): Promise<void> {
@@ -148,6 +149,11 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
   const cardImageUrl = (cardImageAsset as (typeof cardImageAsset & { signedUrl?: string }) | undefined)?.signedUrl;
   const voiceNoteAsset = lead.assets.find((a) => a.kind === 'VOICE_NOTE');
   const voiceNoteUrl = (voiceNoteAsset as (typeof voiceNoteAsset & { signedUrl?: string }) | undefined)?.signedUrl;
+  const writtenNotes = lead.extraction?.writtenNotes ?? [];
+  const productsWanted = [...new Set([
+    lead.insight?.interestedIn,
+    ...(lead.insight?.requirements ?? []),
+  ].filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map((item) => item.trim()))];
 
   const name = displayName(lead.extraction?.fullName);
 
@@ -278,6 +284,59 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
             {retrying ? 'Retrying…' : 'Retry extraction'}
           </Button>
         </div>
+      )}
+
+      {/* The salesperson's primary scan target: order/enquiry class and exact need. */}
+      {!isPending && (lead.insight || writtenNotes.length > 0) && (
+        <section
+          aria-labelledby="sales-requirement-heading"
+          className="rounded-card border-2 border-accent/25 bg-accent/5 px-6 py-5 shadow-card"
+        >
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 rounded-control bg-accent/10 p-2 text-accent" aria-hidden>
+              <PackageSearch size={22} strokeWidth={1.5} />
+            </div>
+            <div className="min-w-0 flex-1 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="sales-requirement-heading" className="text-card-title text-text">Sales requirement</h2>
+                <SalesIntentPill value={lead.insight?.intentType} />
+              </div>
+
+              {productsWanted.length > 0 && (
+                <div>
+                  <p className="text-label uppercase text-accent">Products / needs</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-card-title text-text">
+                    {productsWanted.map((product) => <li key={product}>{product}</li>)}
+                  </ul>
+                </div>
+              )}
+
+              {lead.insight?.quantities?.length ? (
+                <InsightList label="Quantity / specification" items={lead.insight.quantities} />
+              ) : null}
+
+              {lead.insight?.nextAction && (
+                <div className="rounded-control bg-surface px-4 py-3">
+                  <p className="text-label uppercase text-text-muted">Next sales action</p>
+                  <p className="mt-0.5 text-body font-medium text-text">{lead.insight.nextAction}</p>
+                </div>
+              )}
+
+              {lead.insight?.intentEvidence?.length ? (
+                <InsightList label="Why this intent was assigned" items={lead.insight.intentEvidence} />
+              ) : null}
+
+              {writtenNotes.length > 0 && (
+                <div className="rounded-control border border-warm/25 bg-warm/5 px-4 py-3">
+                  <p className="text-label uppercase text-warm">Written on photo</p>
+                  <ul className="mt-1 space-y-1 text-body font-medium text-text">
+                    {writtenNotes.map((note) => <li key={note}>{note}</li>)}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
       )}
 
       {/* ── Two-column layout on desktop ── */}

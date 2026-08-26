@@ -43,6 +43,11 @@ export const CARD_EXTRACTION_SCHEMA = {
       items: { type: Type.STRING },
       description: 'Other explicitly printed business-useful facts such as product/service lines, certifications, branch labels, social handles, QR-decoded contact text when legible, or alternate contact channels. Exclude slogans, taglines, decorative text, and inferred claims',
     },
+    writtenNotes: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Verbatim handwritten or manually written sales notes visible anywhere in the photo, especially products wanted, quantities, prices, orders, samples, delivery needs, or follow-up requests. Empty when none are visible',
+    },
     city: { type: Type.STRING, nullable: true, description: 'City name' },
     state: { type: Type.STRING, nullable: true, description: 'State name' },
     country: { type: Type.STRING, nullable: true, description: 'Country name' },
@@ -68,10 +73,11 @@ export const CARD_EXTRACTION_SCHEMA = {
         addressFull: { type: Type.STRING, enum: ['HIGH', 'MEDIUM', 'LOW'] },
         city: { type: Type.STRING, enum: ['HIGH', 'MEDIUM', 'LOW'] },
         gstin: { type: Type.STRING, enum: ['HIGH', 'MEDIUM', 'LOW'] },
+        writtenNotes: { type: Type.STRING, enum: ['HIGH', 'MEDIUM', 'LOW'] },
       },
     },
   },
-  required: ['phones', 'emails', 'addresses', 'otherRelevantDetails', 'rawText', 'fieldConfidence'],
+  required: ['phones', 'emails', 'addresses', 'otherRelevantDetails', 'writtenNotes', 'rawText', 'fieldConfidence'],
 };
 
 const EXTRACTION_SYSTEM_INSTRUCTION = `
@@ -94,6 +100,9 @@ CRITICAL NON-NEGOTIABLE INSTRUCTIONS:
 7. CONTACT COMPLETENESS: Extract every printed phone, landline, WhatsApp number, email, website/domain, and social handle. Never stop after the first contact channel.
 8. ADDRESSES: Extract ALL distinct physical addresses in full. Preserve unit/plot number, building, floor, road, locality, landmark, city, state, PIN/postal code, and country. Put the primary address in "addressFull" and every address in "addresses".
 9. OTHER RELEVANT DETAILS: Include explicitly printed, sales-useful product/service lines, certifications, branch labels, social handles, and alternate contact channels in "otherRelevantDetails". Exclude slogans, taglines, decorative copy, and anything inferred rather than printed.
+10. INSPECT THE ENTIRE PHOTO: The photo may show a visiting card plus a handwritten sales note above, below, beside, or on top of the visiting card. Do not crop your attention to the printed card rectangle.
+11. WRITTEN SALES NOTES: Copy every handwritten or manually written note verbatim into "writtenNotes". These notes commonly contain products wanted, quantities, prices, ink/cartridge requirements, soft orders, delivery requests, samples, or follow-up instructions. Do not mix printed slogans or ordinary card details into this array.
+12. RAW TEXT COMPLETENESS: "rawText" must contain both the printed card text and all legible handwritten/manual writing from the full image.
 `;
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
@@ -214,6 +223,9 @@ export async function extractCardImage(
               : parsed.addressFull?.trim() ? [parsed.addressFull.trim()] : [],
             otherRelevantDetails: Array.isArray(parsed.otherRelevantDetails)
               ? parsed.otherRelevantDetails.map((detail) => detail.trim()).filter(Boolean)
+              : [],
+            writtenNotes: Array.isArray(parsed.writtenNotes)
+              ? parsed.writtenNotes.map((note) => note.trim()).filter(Boolean)
               : [],
             city: parsed.city?.trim() || null,
             state: parsed.state?.trim() || null,

@@ -72,6 +72,12 @@ export async function listLeadSummaries(orgId: string, params: URLSearchParams) 
   const items = rows.slice(0, rawLimit).map(({ insight, ...row }) => ({
     ...row,
     summary: insight?.summary ?? null,
+    intentType: insight?.intentType ?? null,
+    productsWanted: [...new Set([
+      insight?.interestedIn,
+      ...(insight?.requirements ?? []),
+    ].filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map((item) => item.trim()))].slice(0, 3),
+    nextAction: insight?.nextAction ?? null,
     capturedAt: row.capturedAt.toISOString(),
   }));
   return { items, nextCursor: hasMore ? encodeCursor({ capturedAt: rows[rawLimit - 1].capturedAt.toISOString(), id: rows[rawLimit - 1].id }) : null };

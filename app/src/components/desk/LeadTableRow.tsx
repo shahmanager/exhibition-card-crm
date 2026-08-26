@@ -16,6 +16,7 @@ import { LeadTableRowSkeleton } from './LeadSkeleton';
 import { PipelineSelector } from './PipelineSelector';
 import { displayName, displayCompany, relativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { SalesIntentPill } from '@/components/ui/sales-intent-pill';
 
 export type SortKey = 'capturedAt' | 'fullName' | 'leadScore' | 'stage';
 export type SortDir = 'asc' | 'desc';
@@ -38,7 +39,7 @@ export function LeadTableRow({
   if (lead.processingStatus === 'FAILED') {
     return (
       <tr className="border-b border-border bg-danger/5">
-        <td className="px-4 py-3 text-body text-text-muted italic" colSpan={6}>
+        <td className="px-4 py-3 text-body text-text-muted italic" colSpan={7}>
           Couldn't read this card
           {onRetry && (
             <button
@@ -87,6 +88,16 @@ export function LeadTableRow({
         {lead.primaryPhone && <p className="mt-1 text-label">{lead.primaryPhone}</p>}
         {lead.primaryEmail && <p className="text-label">{lead.primaryEmail}</p>}
         {lead.website && <p className="text-label">{lead.website}</p>}
+      </td>
+
+      {/* Commercial intent and requested products */}
+      <td className="px-4 py-3 min-w-[220px]">
+        <SalesIntentPill value={lead.intentType} />
+        {lead.productsWanted.length > 0 ? (
+          <p className="mt-1 text-body font-medium text-text line-clamp-2">{lead.productsWanted.join(' · ')}</p>
+        ) : (
+          <p className="mt-1 text-label italic text-text-muted">No product need captured</p>
+        )}
       </td>
 
       {/* Temperature */}
@@ -155,6 +166,9 @@ export function LeadTableHeader({
         <SortTh k="fullName">Name</SortTh>
         <th scope="col" className="px-4 py-3 text-label uppercase text-text-muted text-left">
           Company
+        </th>
+        <th scope="col" className="px-4 py-3 text-label uppercase text-text-muted text-left">
+          What they want
         </th>
         <th scope="col" className="px-4 py-3 text-label uppercase text-text-muted text-left">
           Temp

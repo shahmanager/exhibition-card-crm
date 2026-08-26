@@ -175,8 +175,19 @@ export async function processLead(leadId: string): Promise<ProcessLeadResult> {
       voiceNoteTranscriptEn = voiceSettled.value.noteTranscriptEn;
     }
 
-    // Step C: Conversation Structuring (depends on B or typed note)
-    const effectiveNoteEn = voiceNoteTranscriptEn || voiceNoteTranscript || targetLead.noteTranscript;
+    // Step C: Conversation Structuring. A collector may write the requirement below
+    // the visiting card instead of recording audio, so both sources are first-class
+    // sales evidence and are labelled before being combined.
+    const evidenceParts: string[] = [];
+    const spokenOrTypedNote = voiceNoteTranscriptEn || voiceNoteTranscript || targetLead.noteTranscript;
+    if (spokenOrTypedNote?.trim()) {
+      evidenceParts.push(`VOICE NOTE / COLLECTOR NOTE:\n${spokenOrTypedNote.trim()}`);
+    }
+    const writtenNotes = cardExtraction?.writtenNotes ?? [];
+    if (writtenNotes.length) {
+      evidenceParts.push(`WRITTEN NOTE ON PHOTO:\n${writtenNotes.join('\n')}`);
+    }
+    const effectiveNoteEn = evidenceParts.join('\n\n') || null;
     if (effectiveNoteEn || voiceAsset) {
       try {
         conversationInsight = await structureConversation(leadId, effectiveNoteEn, {

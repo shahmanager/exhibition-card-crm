@@ -329,7 +329,7 @@ export function DashboardClient({
       ) : (
         /* Table — horizontal scroll lives on this container, not the page */
         <div className="overflow-x-auto rounded-card border border-border">
-          <table className="w-full border-collapse min-w-[640px]">
+          <table className="w-full border-collapse min-w-[860px]">
             <LeadTableHeader
               sortKey={sortKey}
               sortDir={sortDir}

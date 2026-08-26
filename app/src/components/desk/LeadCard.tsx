@@ -11,13 +11,14 @@
  */
 
 import Link from 'next/link';
-import { Globe2, Mail, Phone, User } from 'lucide-react';
+import { ArrowRight, Globe2, Mail, PackageSearch, Phone, User } from 'lucide-react';
 import type { LeadSummary } from '@/types';
 import { TemperaturePill } from '@/components/ui/temperature-pill';
 import { LeadCardSkeleton } from './LeadSkeleton';
 import { LeadFailedCard } from './LeadFailedCard';
 import { displayName, displayCompany, relativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { SalesIntentPill } from '@/components/ui/sales-intent-pill';
 
 export function LeadCard({
   lead,
@@ -73,6 +74,7 @@ export function LeadCard({
         {/* Name + temperature */}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-card-title text-text truncate max-w-[200px]">{name}</span>
+          <SalesIntentPill value={lead.intentType} />
           <TemperaturePill value={lead.temperature ?? null} />
           {lead.needsReview && (
             <span className="text-label uppercase text-warm bg-warm/10 rounded-lg px-2 py-0.5">
@@ -97,6 +99,23 @@ export function LeadCard({
             <span className="inline-flex items-center gap-1.5"><Globe2 size={13} />{lead.website}</span>
           )}
         </div>
+
+        {lead.productsWanted.length > 0 && (
+          <div className="mt-2 rounded-control border border-accent/20 bg-accent/5 px-3 py-2">
+            <p className="text-label uppercase text-accent">What they want</p>
+            <p className="mt-0.5 inline-flex items-start gap-1.5 text-body font-medium text-text">
+              <PackageSearch size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+              <span className="line-clamp-2">{lead.productsWanted.join(' · ')}</span>
+            </p>
+          </div>
+        )}
+
+        {lead.nextAction && (
+          <p className="inline-flex items-start gap-1.5 text-label text-text">
+            <ArrowRight size={13} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+            <span><span className="font-medium">Next:</span> {lead.nextAction}</span>
+          </p>
+        )}
 
         {/* AI summary */}
         {lead.summary ? (

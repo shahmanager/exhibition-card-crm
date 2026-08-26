@@ -152,6 +152,7 @@ async function main() {
           addressFull: `${area}, ${city}`,
           addresses: [`${area}, ${city}`],
           otherRelevantDetails: [],
+          writtenNotes: [],
           city,
           state: 'Maharashtra',
           country: 'India',
@@ -167,6 +168,8 @@ async function main() {
 
     const insight: ConversationInsight | null = done
       ? {
+          intentType: temp === 'HOT' ? 'HOT_ENQUIRY' : temp === 'WARM' ? 'ENQUIRY' : 'GENERAL_INTEREST',
+          intentEvidence: [note],
           interestedIn: note.split(',')[0],
           requirements: [note.split(',')[0]],
           quantities: [],

@@ -12,6 +12,13 @@
 
 export type Role = 'collector' | 'manager';
 export type Temperature = 'HOT' | 'WARM' | 'COLD';
+export type SalesIntent =
+  | 'CONFIRMED_ORDER'
+  | 'SOFT_ORDER'
+  | 'HOT_ENQUIRY'
+  | 'ENQUIRY'
+  | 'GENERAL_INTEREST'
+  | 'NO_CLEAR_INTENT';
 export type PipelineStage = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'WON' | 'LOST';
 
 /** Lifecycle of the async AI pass. PENDING is the state a lead is born in. */
@@ -45,6 +52,8 @@ export interface CardExtraction {
   addresses: string[];
   /** Useful printed facts not covered above; never slogans or inferred claims. */
   otherRelevantDetails: string[];
+  /** Verbatim handwritten or manually added sales notes visible anywhere in the photo. */
+  writtenNotes?: string[];
   city: string | null;
   state: string | null;
   country: string | null;
@@ -61,6 +70,10 @@ export interface CardExtraction {
 
 /** Structured from what the collector said about the conversation. */
 export interface ConversationInsight {
+  /** Highest evidenced sales commitment, kept separate from the broader HOT/WARM/COLD priority. */
+  intentType?: SalesIntent;
+  /** Exact phrases that justify intentType; empty when no buying intent was captured. */
+  intentEvidence?: string[];
   interestedIn: string | null;
   /** Exact requirements/specifications explicitly mentioned in the voice note. */
   requirements: string[];
@@ -183,6 +196,9 @@ export interface LeadSummary {
   temperature: Temperature | null;
   leadScore: number | null;
   summary: string | null;
+  intentType: SalesIntent | null;
+  productsWanted: string[];
+  nextAction: string | null;
   stage: PipelineStage;
   processingStatus: ProcessingStatus;
   capturedByName: string;

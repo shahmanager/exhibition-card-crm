@@ -13,7 +13,7 @@
  */
 
 import { GoogleGenAI, Type } from '@google/genai';
-import { ConversationInsight, Temperature } from '@/types';
+import { ConversationInsight, SalesIntent, Temperature } from '@/types';
 import { executeAiCall } from './client';
 
 export interface VoiceTranscriptionResult {
@@ -25,6 +25,16 @@ export interface VoiceTranscriptionResult {
 export const CONVERSATION_INSIGHT_SCHEMA = {
   type: Type.OBJECT,
   properties: {
+    intentType: {
+      type: Type.STRING,
+      enum: ['CONFIRMED_ORDER', 'SOFT_ORDER', 'HOT_ENQUIRY', 'ENQUIRY', 'GENERAL_INTEREST', 'NO_CLEAR_INTENT'],
+      description: 'Commercial commitment class. Keep confirmed/soft orders separate from quote requests and simpler enquiries',
+    },
+    intentEvidence: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Exact phrases from voice, typed, or written-photo notes that prove the selected intentType',
+    },
     interestedIn: { type: Type.STRING, nullable: true, description: 'Products, services or units visitor inquired about' },
     requirements: {
       type: Type.ARRAY,
@@ -83,7 +93,7 @@ export const CONVERSATION_INSIGHT_SCHEMA = {
       description: 'A precise CRM meeting brief in 2-4 short sentences preserving exact products/specifications, quantities, commercial intent, constraints, timing, and agreed follow-up. Never invent missing facts',
     },
   },
-  required: ['requirements', 'quantities', 'commercialSignals', 'constraints', 'commitments', 'followUpQuestions', 'temperature', 'leadScore', 'scoreReason', 'tags', 'summary'],
+  required: ['intentType', 'intentEvidence', 'requirements', 'quantities', 'commercialSignals', 'constraints', 'commitments', 'followUpQuestions', 'temperature', 'leadScore', 'scoreReason', 'tags', 'summary'],
 };
 
 const INSIGHT_SYSTEM_INSTRUCTION = `
@@ -102,7 +112,24 @@ CRITICAL BUYING INTENT RULES:
 4. MEETING BRIEF: Produce a precise CRM meeting brief, not a generic transcript summary. Preserve exact product names, dimensions/specifications, quantities, commercial intent, constraints, timing, and who committed to each next step. Use 2-4 short sentences. Never invent an unstated fact.
 5. STRUCTURED DETAILS: Put each explicitly spoken requirement, quantity/specification, commercial signal, constraint, and commitment in its matching array. Keep arrays empty when the note does not contain that information.
 6. FOLLOW-UP QUESTIONS: Identify the specific missing facts needed to progress the sale (for example quantity, application, deadline, delivery location, or budget). Phrase these as questions, never as facts the visitor already supplied.
+7. INTENT CLASSIFICATION — choose exactly one and do not overstate commitment:
+   - CONFIRMED_ORDER: The visitor explicitly placed/confirmed an order, supplied a purchase order, or clearly committed to buy. A request for price is not a confirmed order.
+   - SOFT_ORDER: The visitor clearly wants to purchase a specific product, usually with quantity, application, or timeline, but the order is not yet confirmed and no purchase order was supplied.
+   - HOT_ENQUIRY: The visitor explicitly requested a quote, price, sample, demo, availability, or urgent follow-up, without committing to purchase.
+   - ENQUIRY: A specific product, specification, application, or problem was discussed, but no strong commercial action was requested.
+   - GENERAL_INTEREST: Only broad interest, catalogue/brochure collection, or a vague future possibility was expressed.
+   - NO_CLEAR_INTENT: No usable sales need or interest was captured.
+8. INTENT EVIDENCE: Copy the shortest exact phrases that prove the classification into "intentEvidence". Written notes labelled WRITTEN NOTE ON PHOTO are valid evidence and must be treated with the same importance as a voice note. Never invent evidence.
 `;
+
+const SALES_INTENTS = new Set<SalesIntent>([
+  'CONFIRMED_ORDER',
+  'SOFT_ORDER',
+  'HOT_ENQUIRY',
+  'ENQUIRY',
+  'GENERAL_INTEREST',
+  'NO_CLEAR_INTENT',
+]);
 
 /**
  * Transcribe raw audio buffer (WAV, MP3, MP4, WebM) using Gemini audio capabilities.
@@ -190,6 +217,8 @@ export async function structureConversation(
 ): Promise<ConversationInsight | null> {
   if (!noteTextEn || !noteTextEn.trim()) {
     return {
+      intentType: 'NO_CLEAR_INTENT',
+      intentEvidence: [],
       interestedIn: null,
       requirements: [],
       quantities: [],
@@ -256,6 +285,12 @@ export async function structureConversation(
               : 'COLD';
 
           const insightResult: ConversationInsight = {
+            intentType: SALES_INTENTS.has(parsed.intentType as SalesIntent)
+              ? parsed.intentType as SalesIntent
+              : 'NO_CLEAR_INTENT',
+            intentEvidence: Array.isArray(parsed.intentEvidence)
+              ? parsed.intentEvidence.map((item) => item.trim()).filter(Boolean)
+              : [],
             interestedIn: parsed.interestedIn?.trim() || null,
             requirements: Array.isArray(parsed.requirements) ? parsed.requirements.map((item) => item.trim()).filter(Boolean) : [],
             quantities: Array.isArray(parsed.quantities) ? parsed.quantities.map((item) => item.trim()).filter(Boolean) : [],
