@@ -88,14 +88,26 @@ test('a full page is reported as capped so counts are never presented as org-wid
   assert.equal(isCapped([lead()]), false);
 });
 
-test('dashboard drives views and counts from the shared predicates and admits truncation', async () => {
-  const dashboard = await source('src/components/desk/DashboardClient.tsx');
+test('the leads table drives views and counts from the shared predicates and admits truncation', async () => {
+  const leads = await source('src/components/desk/LeadsClient.tsx');
 
-  assert.match(dashboard, /from '@\/lib\/leads\/views'/);
-  assert.match(dashboard, /countByView/);
-  assert.match(dashboard, /filterByView/);
-  assert.match(dashboard, /isCapped/);
-  assert.match(dashboard, /newest 200/i, 'the capped state must be stated on screen');
+  assert.match(leads, /from '@\/lib\/leads\/views'/);
+  assert.match(leads, /countByView/);
+  assert.match(leads, /filterByView/);
+  assert.match(leads, /isCapped/);
+  assert.match(leads, /newest 200/i, 'the capped state must be stated on screen');
+});
+
+test('both lead screens read one feed, so a brief claim and a row count cannot disagree', async () => {
+  const [today, leads] = await Promise.all([
+    source('src/components/desk/TodayBrief.tsx'),
+    source('src/components/desk/LeadsClient.tsx'),
+  ]);
+
+  for (const [name, text] of [['TodayBrief', today], ['LeadsClient', leads]] as const) {
+    assert.match(text, /useLeadFeed/, `${name} must read the shared feed`);
+    assert.doesNotMatch(text, /fetch\(['"`]\/api\/leads/, `${name} must not fetch leads itself`);
+  }
 });
 
 test('manager navigation exposes capture, the day report, and sign out', async () => {
@@ -123,7 +135,8 @@ test('the product ships one reviewed light theme rather than an automatic dark p
 test('redesigned desk surfaces do not reintroduce all-caps micro-labels', async () => {
   const files = [
     'src/components/desk/Shell.tsx',
-    'src/components/desk/DashboardClient.tsx',
+    'src/components/desk/LeadsClient.tsx',
+    'src/components/desk/TodayBrief.tsx',
     'src/components/desk/LeadTableRow.tsx',
     'src/components/desk/LeadCard.tsx',
     'src/components/desk/SummaryStrip.tsx',

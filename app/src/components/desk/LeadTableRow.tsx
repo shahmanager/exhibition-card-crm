@@ -79,7 +79,10 @@ function PriorityCell({ lead }: { lead: LeadSummary }) {
           {intent ?? 'Not classified'}
         </p>
         {lead.leadScore !== null && (
-          <p className="tabular text-meta text-text-muted">Score {lead.leadScore}</p>
+          <p className="text-meta text-text-muted">
+            <span className="figure figure-md text-text-secondary">{lead.leadScore}</span>
+            <span className="ml-1.5">score</span>
+          </p>
         )}
       </div>
     </div>

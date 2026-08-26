@@ -49,37 +49,75 @@ because every output carries a robot/sparkle badge.
 6. **One strong accent.** Status colors remain semantic; they do not become brand
    decoration.
 
-## Shipped foundation (slice A1, 2026-08-26)
+## Shipped direction — LEDGER (2026-08-27)
 
-The direction below is now implemented. `src/app/globals.css` and `tailwind.config.ts`
-are the canonical values; this section records what was chosen and what is deliberately
-still outstanding.
+Three directions were presented to the client as working mockups (Ledger / Console /
+Brief). The choice was **Brief's information architecture in Ledger's visual language**.
+`src/app/globals.css` and `tailwind.config.ts` are the canonical values; this section
+records what was chosen, why, and what is deliberately still outstanding.
+
+### The diagnosis this replaces
+
+The previous foundation was correct and characterless. Six specific causes, all fixed:
+
+| Cause | Fix |
+|---|---|
+| Inter, unmodified — the default face of every generated dashboard | Newsreader for display and figures, IBM Plex Sans for UI |
+| Colour stripped back until the page read greyscale | One ink-blue accent with real presence, semantic status colours re-cut |
+| Three identical stacked rectangles, no focal point | The brief is the focal point; groups and table are subordinate surfaces |
+| Numerals set as body text | `.figure` utilities — 36px serif counts, 19px scores, tabular lining digits |
+| No row rhythm; a confirmed order looked like a brochure-taker | Order-class intent in `--success`, urgency dot in the margin, monogram tiles keyed to urgency |
+| Nothing drawn rather than assembled | The computed brief itself, and serif figures throughout |
+
+### Tokens
 
 | Layer | Shipped |
 |---|---|
-| Canvas / surfaces | warm off-white `#F7F6F3`, white panels, sunken `#F1F0EC`, pressed `#E9E7E2` |
+| Canvas / surfaces | warm paper `#FAF8F3`, white panels, sunken `#F2EFE7`, pressed `#E9E5DA` |
 | Rules | two weights: hairline `--border`, region rule `--border-strong` |
-| Ink | `--text` warm near-black, `--text-secondary` for prose, `--text-muted` at 5.4:1 |
-| Accent | one deep cobalt `rgb(27 74 196)`, 7.3:1 on white, legible as text |
-| Status | hot/warm/cold/success/danger/info, all ≥ 4.5:1, always paired with text or icon |
-| Type | `display` 22, `card-title` 16, `section` 15, `body` 15, `body-sm` 14, `meta` 13, `overline` 11 |
-| Radius | container 10, control 8, Collect Mode camera 24 |
+| Ink | `--text` warm near-black 15:1, `--text-secondary` 8.8:1, `--text-muted` 5.4:1 |
+| Accent | one deep ink-blue `rgb(30 58 110)`, 11.1:1 on white, legible as text |
+| Status | hot 7.2:1, warm 5.9:1, cold 6.4:1, success 7.9:1, danger 8.0:1 — always with text or icon |
+| Display type | Newsreader 400/500 via `--font-figure`; `.figure` + `.figure-md/lg/xl` |
+| UI type | IBM Plex Sans 400/500/600 via `--font-ui`; display 30, lede 19, card-title 16, body 15, body-sm 13.5, meta 12.5, overline 10 |
+| Radius | container 8, control 6, Collect Mode camera 24 |
 | Elevation | `shadow-card` is a 1px ring; `shadow-lift` for hover; `shadow-pop` for overlays only |
 | Motion | `pop` 120ms, `tap` 150ms, `screen` 250ms; reduced-motion honoured |
 | Focus | one `.focus-ring` utility, `:focus-visible` outline, 2px accent, 2px offset |
 | Theme | single reviewed light theme; automatic dark mode removed (ADR-005) |
 
-Deliberately unfinished, in priority order:
+Figure SIZES are utilities (`.figure-xl`), never Tailwind `text-figure-*` keys —
+tailwind-merge cannot distinguish a custom `text-*` size from a text colour and silently
+drops it. See LEARNING_LOG L-012.
 
-1. `title` (28px) and `label` (13px, uppercase-tracked) are unchanged and still carry
-   their legacy call sites — including Collect Mode and sign-in. Desk Mode surfaces use
-   `display`/`section`/`meta`/`overline`; the remaining legacy sites migrate with the
-   screens that own them, not in a sweep.
-2. Uppercase micro-labels survive on the lead workspace, review, Ask, day report, team
-   and settings screens. Slice A3 and the follow-up slices remove them.
-3. Collect Mode received exactly one consequence of the retune: its controls moved from
-   12px to 8px radius, because they use the shared `rounded-control` token. Sizes,
-   positions, copy and contrast are untouched, and its source has no diff.
+### Today — the brief pattern
+
+The Desk Mode landing screen is prose first: computed sentences, then work grouped by
+the reason it needs doing, then a link to the full table. Rules for extending it:
+
+1. Every number in the prose is counted, never modelled. A model may add nuance on top
+   of verified facts; it may never be the source of a figure (D17).
+2. Every claim links to the rows behind it. A number a reader cannot drill into is an
+   assertion, not evidence.
+3. Groups are exclusive — a record appears once, in the group that names its action, so
+   the counts sum and the reader keeps trusting the top of the screen.
+4. Singular and plural are both written. "1 orders are waiting" reads as a bug and
+   costs more credibility than the sentence earns.
+5. A clear day is stated in words, never left as an empty screen.
+6. When calls, WhatsApp threads, reorder alerts and stock warnings arrive, each becomes
+   a new sentence and a new group here — not a seventh tab.
+
+### Deliberately unfinished
+
+1. The lead workspace, review, Ask, day report, team and settings still carry the old
+   treatment and legacy uppercase micro-labels. They migrate with the screens that own
+   them, not in a sweep.
+2. `title` (28px) and `label` are unchanged and still carry Collect Mode and sign-in.
+3. Collect Mode's only change from the retune is control radius 12 → 8, inherited from
+   the shared token. Sizes, positions, copy and contrast are untouched; its source has
+   no diff.
+4. Console's keyboard layer (⌘K, arrow navigation, single-key stage changes) was
+   recommended and not built. It is additive to either direction.
 
 ## Visual foundation
 

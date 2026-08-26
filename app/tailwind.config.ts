@@ -2,14 +2,18 @@
  * Maps the CSS variables in src/app/globals.css onto Tailwind. Change tokens only as
  * one coordinated design-system slice documented in docs/SPEC_DESIGN.md.
  *
+ * Direction: LEDGER (see the header of globals.css). Two families carry the product —
+ * Newsreader for display text and every figure, IBM Plex Sans for the UI. Both are
+ * referenced through `--font-figure` / `--font-ui` so a family name appears in exactly
+ * one file.
+ *
  * The `<alpha-value>` form is what lets `bg-hot/12` work, which is how every status
  * tint is built (a 12% wash behind full-opacity text — a solid saturated block shouts,
  * and at 200 rows it makes the list unreadable).
  *
- * `darkMode: 'class'` with no `dark` class anywhere is the mechanism that keeps the
- * product on one reviewed light theme; see the note in globals.css and ADR-005.
- * It is not `'media'` on purpose: `'media'` would re-enable an unreviewed dark theme
- * the moment any `dark:` utility is typed.
+ * `darkMode: 'class'` with no `dark` class anywhere keeps the product on one reviewed
+ * light theme; see ADR-005. It is not `'media'` on purpose: `'media'` would re-enable
+ * an unreviewed dark theme the moment any `dark:` utility is typed.
  */
 
 import type { Config } from 'tailwindcss';
@@ -44,34 +48,42 @@ export default {
         'row-selected': rgb('--row-selected'),
       },
 
+      fontFamily: {
+        sans: 'var(--font-ui)',
+        /** Newsreader. Pair with the `.figure` utility, which also sets tabular figures. */
+        figure: 'var(--font-figure)',
+      },
+
       /**
-       * Type scale. Hierarchy comes from weight, case, line-height and colour — not
+       * Type scale. Hierarchy comes from family, weight, case and line-height — not
        * from inventing a size per screen (SPEC_DESIGN "Typography").
        *
-       * `title` and `label` are unchanged on purpose: `title` is Collect Mode's and the
-       * sign-in screen's headline, and `label` still carries ~90 legacy call sites.
-       * Retuning them here would silently restyle the one surface that must not move
-       * during an exhibition. Desk Mode uses `display`/`section`/`meta`/`overline`
-       * instead, and the legacy sites migrate slice by slice.
+       * The Ledger signature — counts and scores set in Newsreader at display size —
+       * lives in globals.css as the `.figure-md/lg/xl` utilities rather than here, so
+       * tailwind-merge cannot mistake it for a text colour and drop it (L-012).
+       * `title` and `label` are unchanged on purpose —
+       * `title` is Collect Mode's and the sign-in screen's headline, and `label` still
+       * carries its legacy call sites on the screens later slices will rework.
        */
       fontSize: {
-        display: ['22px', { lineHeight: '1.25', letterSpacing: '-0.02em', fontWeight: '600' }],
+        display: ['30px', { lineHeight: '1.1', letterSpacing: '-0.02em', fontWeight: '500' }],
         title: ['28px', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '600' }],
+        lede: ['19px', { lineHeight: '1.5', letterSpacing: '-0.012em', fontWeight: '400' }],
         'card-title': ['16px', { lineHeight: '1.35', letterSpacing: '-0.01em', fontWeight: '600' }],
-        section: ['15px', { lineHeight: '1.35', letterSpacing: '-0.005em', fontWeight: '600' }],
+        section: ['14px', { lineHeight: '1.35', letterSpacing: '-0.005em', fontWeight: '600' }],
         body: ['15px', { lineHeight: '1.55' }],
-        'body-sm': ['14px', { lineHeight: '1.45' }],
-        meta: ['13px', { lineHeight: '1.4' }],
+        'body-sm': ['13.5px', { lineHeight: '1.45' }],
+        meta: ['12.5px', { lineHeight: '1.4' }],
         label: ['13px', { lineHeight: '1.3', letterSpacing: '0.04em', fontWeight: '500' }],
         /* The only sanctioned uppercase: rare, short, structural metadata. */
-        overline: ['11px', { lineHeight: '1.1', letterSpacing: '0.08em', fontWeight: '600' }],
+        overline: ['10px', { lineHeight: '1.1', letterSpacing: '0.14em', fontWeight: '500' }],
       },
 
       borderRadius: {
-        // Modest radii distinguish container (10) from control (8). The old 16/12 pair
-        // read as consumer-app cards; a CRM row is not a card.
-        card: '10px',
-        control: '8px',
+        // Modest radii distinguish container (8) from control (6). Ledger is a document,
+        // and a document's rules are straight — 16/12 read as consumer-app cards.
+        card: '8px',
+        control: '6px',
         // Collect Mode's camera button keeps its own generous radius.
         capture: '24px',
       },
@@ -80,13 +92,13 @@ export default {
         /**
          * `card` is a hairline ring, not a drop shadow. Retuning the token converts
          * every existing `bg-surface shadow-card` panel into a quiet bordered surface
-         * without touching 36 call sites, and reverses in one line.
+         * without touching its call sites, and reverses in one line.
          */
         card: '0 0 0 1px rgb(var(--border))',
         /** Meaningful hover lift — rows and interactive tiles only. */
-        lift: '0 0 0 1px rgb(var(--border-strong)), 0 1px 2px rgb(26 25 23 / 0.05)',
+        lift: '0 0 0 1px rgb(var(--border-strong)), 0 1px 2px rgb(28 26 23 / 0.05)',
         /** Things that genuinely float: menus, sheets, toasts. */
-        pop: '0 0 0 1px rgb(var(--border)), 0 12px 28px -10px rgb(26 25 23 / 0.22), 0 4px 8px -4px rgb(26 25 23 / 0.10)',
+        pop: '0 0 0 1px rgb(var(--border)), 0 12px 28px -10px rgb(28 26 23 / 0.22), 0 4px 8px -4px rgb(28 26 23 / 0.10)',
       },
 
       transitionDuration: {
@@ -95,14 +107,10 @@ export default {
         screen: '250ms',
       },
 
-      fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-      },
-
       maxWidth: {
         // Reading-width content is capped; operational tables are not (SPEC_DESIGN
         // "Desk Mode shell"). Capping the whole CRM at 1200px wasted a 1440px laptop.
-        prose: '68ch',
+        prose: '62ch',
         desk: '1200px',
         'desk-wide': '1600px',
       },

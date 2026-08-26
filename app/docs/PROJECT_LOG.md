@@ -3,6 +3,84 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-08-27 — Ledger direction + Today brief (Goal 6, client-selected)
+
+- Branch: `codex/desk-redesign-foundation` (continues `fdc97c0`)
+- Change: the client reviewed three presented directions (Ledger / Console / Brief) and
+  chose **C over A** — Brief's information architecture in Ledger's visual language.
+  Both are now implemented.
+- Reason: the previous foundation was judged "correct but characterless". The diagnosis
+  was specific and is recorded in SPEC_DESIGN: Inter unmodified, colour stripped back to
+  effectively greyscale, three identical stacked rectangles with no focal point,
+  numerals set as body text, no row rhythm, and not one detail that was drawn rather
+  than assembled.
+
+### What changed
+
+- **Ledger tokens**: warm paper `#FAF8F3`, warm near-black ink, deep ink-blue accent at
+  11.1:1, status colours re-cut (all ≥ 5.9:1). Two families replace Inter — **Newsreader**
+  carries display text and every figure, **IBM Plex Sans** carries the UI. New `.figure`
+  utility family sets tabular lining numerals; counts render at 36px serif. Radii 8/6.
+- **Today (`/dashboard`)**: opens with computed prose — "You captured 6 leads today, 2 of
+  them orders. 5 orders are still waiting on a next step — the oldest is …" — then groups
+  the work by *why* it needs doing: Orders waiting on a next step / Going cold / The model
+  is unsure. Every figure in the paragraph is a button that scrolls to and focuses the
+  rows behind it. Monogram tiles are coloured by urgency, not by a hash of the name.
+- **All leads (`/leads`)**: the previous table, unchanged in behaviour, moved to its own
+  route with the Ledger treatment applied.
+- **One feed**: `use-lead-feed.ts` is now the only place either screen fetches. The brief
+  and the table are two renderings of one array, so a claim and a row count cannot
+  disagree — asserted by a test.
+- **Brief is deterministic**: `lib/leads/brief.ts` is pure, takes `now` as an argument,
+  and assigns each lead to exactly one group. No model call. See D17.
+- **SSR fixed**: the dashboard used to self-`fetch` `/api/leads` server-side, which
+  carries no cookie, so `requireManager()` answered 401 and the first paint was always
+  empty. Both screens now read D1 directly via `lib/desk/initial-leads.ts`.
+
+### Bug found and fixed while verifying (out of the original slice, in scope of its thesis)
+
+`/api/stats/today` and `/api/report/day` computed the day boundary with
+`setHours(0,0,0,0)` and bucketed hours with `getHours()` — both read the runtime's local
+timezone, which is UTC on a Worker. The day report handed to the client was stamped with
+the previous date every morning before 05:30 IST, early-morning captures were counted as
+yesterday, and a 14:00 IST capture was charted at 08:00. Now routed through
+`lib/time/india-day.ts`. Found by two screens disagreeing, not by a test. See L-013.
+
+### Proof
+
+- `npx tsc --noEmit` clean; `npm test` **75/75** (21 new across `desk-day-brief`,
+  `india-day`, and additions to `desk-dashboard-views`); `npm run build` 22 routes;
+  `npm run cf:build` bundle generated.
+- Browser, local dev at 1440/375, 23-lead local fixture:
+  - brief prose reads correctly with singular/plural handled; all three group counts
+    equal their row counts exactly (5/5, 1/1, 4/4);
+  - clicking "1 hot enquiry" moves focus to `group-going-cold`;
+  - `/leads` views still agree exactly (18/18, 6/6, 8/8, 5/5, 23/23);
+  - computed styles confirm Newsreader at 36px on strip figures, 19px on scores, IBM
+    Plex Sans body, `rgb(250,248,243)` canvas;
+  - no horizontal body scroll at either width; Tab gives a 2px ink-blue outline;
+  - day report now dated 2026-08-27 and its "6 leads" matches the brief's count from an
+    independent code path;
+  - Collect Mode unchanged, targets still 64px.
+- **Not verified**: still no screenshots from this session — the Browser pane does not
+  composite here, so all visual evidence is computed-style and DOM. The client reviewed
+  the three directions in the published artifact and approved on that basis.
+- **Not verified**: nothing run against the deployed Worker.
+
+- Deployment: **not deployed. Not pushed.** Local branch only.
+- Data: no schema change, no migration. The IST fix changes which rows two read-only
+  endpoints return; no writes, no backfill.
+
+```text
+STATE: partial — Ledger + Today complete and locally verified; lead workspace (A3) not started; not deployed
+CHANGED: token system, Today brief screen, /leads route, one shared feed, IST day boundary
+PROOF: 75/75 tests, typecheck, Next + OpenNext builds, DOM/computed-style checks at 2 widths
+NEXT: apply Ledger to the lead workspace (A3), which is still on the old treatment
+RISKS: no screenshots this session; six screens still carry legacy uppercase labels;
+       platform scope research (Goals 2-6 rewrite) is still running and unlanded
+ROLLBACK: `git revert` this commit, or `git checkout fdc97c0` — branch unmerged, unpushed
+```
+
 ## 2026-08-26 — Desk Mode design foundation + shell/dashboard slice (A1 + A2)
 
 - Branch: `codex/desk-redesign-foundation` (from `codex/project-docs-handoff`)

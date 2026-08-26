@@ -19,6 +19,10 @@ expensive-to-reverse decisions use immutable ADRs in `docs/decisions/`.
 | D12 | Provider integrations use vendor-neutral core + adapters | ship only relevant Vantage modules without coupling CRM to one vendor |
 | D13 | One reviewed light theme; automatic dark mode removed | an unreviewed `prefers-color-scheme` palette is a second untested product, and leaked half-dark native controls |
 | D14 | Dashboard saved views are computed in the browser over the loaded page | `intentType` lives in unindexed JSON; view switching must not cost a D1 query, and the 200-lead page equals the org at exhibition scale |
+| D15 | Desk Mode's visual direction is "Ledger": warm paper, ink-blue accent, Newsreader figures | chosen by the client from three presented directions; numerals are the product's job, so they get the display face |
+| D16 | Today is the landing screen; the table moved to /leads | nobody opens a CRM wanting all 200 rows — they want what happened and what is slipping |
+| D17 | The day brief is templated arithmetic, never a model call | a single wrong sentence at the top of the first screen costs more trust than a hundred right ones earn, and the failure would be invisible |
+| D18 | "Today" is an IST calendar day, computed by lib/time/india-day | the Worker's clock is UTC; UTC midnight is 05:30 IST, which silently mis-dated the client's printed report (L-013) |
 
 ## ADR index
 

@@ -20,11 +20,16 @@ import { DESK_VIEWS, type DeskView } from '@/lib/leads/views';
 import { relativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+/**
+ * The house numeral: Newsreader, tabular, at display size. This is the Ledger
+ * signature and the single detail that most separates the product from a generated
+ * dashboard — a serif figure at 36px carries authority a sans at 22px cannot buy.
+ */
 function Value({ children, tone }: { children: React.ReactNode; tone: 'default' | 'active' | 'quiet' }) {
   return (
     <span
       className={cn(
-        'tabular text-display',
+        'figure figure-xl',
         tone === 'active' ? 'text-accent' : tone === 'quiet' ? 'text-text-secondary' : 'text-text',
       )}
     >
@@ -82,7 +87,7 @@ export function SummaryStrip({
             <span className="text-meta text-text-muted">Captured today</span>
           </div>
           <div className="flex min-w-[7rem] flex-col items-start gap-0.5 px-4 py-3">
-            <span className="text-display text-text-secondary">
+            <span className="figure figure-lg text-text-secondary">
               {lastCapturedAt ? relativeTime(lastCapturedAt) : '—'}
             </span>
             <span className="text-meta text-text-muted">Last capture</span>

@@ -72,7 +72,10 @@ AI schema and TypeScript types must evolve together. Update `SPEC_AI_PIPELINE.md
 | File | Responsibility |
 |---|---|
 | `components/desk/Shell.tsx` | sidebar/command-bar frame, workspace identity, mobile disclosure nav |
-| `components/desk/DashboardClient.tsx` | polling, search, view/sort state, table-or-list switch |
+| `components/desk/TodayBrief.tsx` | the landing screen: computed brief, clickable claims, grouped work |
+| `components/desk/LeadsClient.tsx` | the full table: search, view/sort state, table-or-list switch |
+| `components/desk/use-lead-feed.ts` | the ONE lead fetch/poll/mutate hook both screens read |
+| `components/desk/DeskAlert.tsx` | the one failure banner: server's message, data-is-safe, way back |
 | `components/desk/SummaryStrip.tsx` | operational counts that are also the saved-view selector |
 | `components/desk/LeadCard.tsx` | lead list item below 1024px and for Ask results |
 | `components/desk/LeadTableRow.tsx` | dominant manager table row and sortable header |
@@ -83,6 +86,9 @@ AI schema and TypeScript types must evolve together. Update `SPEC_AI_PIPELINE.md
 | `components/desk/InlineField.tsx` | extraction correction |
 | `lib/leads/views.ts` | saved-view predicates and counts shared by the strip and the table |
 | `lib/desk/workspace.ts` | org + active event for the shell, org-scoped, fails soft |
+| `lib/desk/initial-leads.ts` | server-side first paint, reads D1 directly (never self-fetches) |
+| `lib/leads/brief.ts` | deterministic day brief: sentences, exclusive groups, monograms |
+| `lib/time/india-day.ts` | the IST day boundary every server route must use for "today" |
 | `lib/leads/queries.ts` | tenant-scoped list/detail query and signed media URLs |
 | `lib/format.ts` | safe display and contact-link formatting |
 | `src/app/globals.css` | design tokens and global behavior |

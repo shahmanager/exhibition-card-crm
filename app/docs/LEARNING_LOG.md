@@ -109,3 +109,41 @@ platform behavior. Never delete history. Redact client data and secrets.
   not against a separately-issued list request timed by a sleep.
 - Prevention: this is why the dashboard's optimistic stage change reverts on a non-OK
   response rather than on a timeout — the response is the only reliable signal.
+
+## L-012 — `cn()` silently deletes custom `text-*` font sizes
+
+- Mistake: added `figure-xl/lg/md` as Tailwind `fontSize` keys and used them as
+  `text-figure-xl` alongside a colour, e.g. `cn('figure text-figure-xl', 'text-accent')`.
+  The 36px serif numerals — the entire point of the Ledger direction — rendered at the
+  inherited 15px.
+- Root cause: `cn()` is `twMerge`. tailwind-merge groups classes by prefix and resolves
+  conflicts by keeping the last one. It cannot know that a CUSTOM `text-figure-xl` key
+  is a font size rather than a text colour, so it treated it as conflicting with
+  `text-accent` and dropped it. No error, no warning, no build failure, valid CSS.
+- Rule: a custom design token that produces a `text-*` class is unsafe next to a text
+  colour. Either register it with tailwind-merge's config, or — as here — declare it as
+  a utility whose name does not start with `text-` (`.figure-xl`), which cannot enter
+  that conflict group at all.
+- Cheapest signal that would have caught it: reading `getComputedStyle(el).fontSize` in
+  the browser instead of trusting the class list. It was found exactly that way.
+- Regression: `tests/desk-day-brief.test.ts` — "figure sizes are standalone utilities,
+  so tailwind-merge cannot drop them" asserts the utilities exist and that no component
+  uses a `text-figure-*` class.
+
+## L-013 — `setHours`/`getHours` on a Worker is UTC, and every number looked plausible
+
+- Mistake: `/api/stats/today` and `/api/report/day` computed the day boundary with
+  `new Date(); start.setHours(0,0,0,0)` and bucketed the hourly chart with `getHours()`.
+- Root cause: both read the RUNTIME's local timezone. On a developer laptop in Mumbai
+  that is IST and the code is correct; on Cloudflare it is UTC, and UTC midnight is
+  05:30 IST. Consequences, all silent: leads captured between 00:00 and 05:30 IST were
+  counted as yesterday; the printed day report handed to the client was stamped with
+  the previous date; and a 14:00 IST capture was charted in the 08:00 column.
+- Found by: comparing two screens. The day report said "26 August, 6 leads" while the
+  brief — which computes its own IST day in the browser — said 27 August. Neither
+  screen errored; they simply disagreed, and only one could be right.
+- Rule: never derive a business day from `setHours`/`getHours` in server code. IST is a
+  fixed +05:30 with no DST, so `lib/time/india-day.ts` is exact; every server route that
+  needs "today" imports it.
+- Regression: `tests/india-day.test.ts`, including a guard that no route under
+  `src/app/api` uses `setHours(`/`getHours(` to decide a day.

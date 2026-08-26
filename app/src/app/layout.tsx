@@ -36,8 +36,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/*
+          Two families, one request. Newsreader carries display text and every figure;
+          IBM Plex Sans carries the UI. Newsreader is requested with its optical-size
+          axis because the figures are set from 19px to 36px and the design depends on
+          them holding their weight across that range.
+
+          Google Fonts is the only font host the CSP admits (next.config.ts). Both
+          families have a real fallback stack in globals.css, so a blocked request
+          degrades to Georgia and system sans rather than to Times and Arial.
+        */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
       </head>

@@ -33,12 +33,13 @@ import { useEffect, useId, useState } from 'react';
 import {
   Camera,
   ClipboardCheck,
-  LayoutDashboard,
   type LucideIcon,
   Menu,
   MessageSquareText,
   Settings,
+  Sunrise,
   SunMedium,
+  Table2,
   Users,
   X,
 } from 'lucide-react';
@@ -60,7 +61,12 @@ type NavItem = { href: string; label: string; icon: LucideIcon };
  * grow past six items later without becoming a wall.
  */
 const WORK_NAV: NavItem[] = [
-  { href: '/dashboard', label: 'Leads', icon: LayoutDashboard },
+  // Today first, deliberately: it is the screen that answers "what should I do?", and
+  // the table below it is the one that answers "show me everything". Ordering them the
+  // other way round makes a manager scan 200 rows before being told the four things
+  // that matter.
+  { href: '/dashboard', label: 'Today', icon: Sunrise },
+  { href: '/leads', label: 'All leads', icon: Table2 },
   { href: '/capture', label: 'Add visiting card', icon: Camera },
   { href: '/review', label: 'Review', icon: ClipboardCheck },
   { href: '/ask', label: 'Ask', icon: MessageSquareText },

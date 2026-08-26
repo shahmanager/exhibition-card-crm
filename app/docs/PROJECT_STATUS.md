@@ -150,20 +150,27 @@ let a model fabricate demand or inventory numbers.
 
 Status: **Slices A1 and A2 implemented on a branch; not reviewed visually, not deployed.**
 
+Direction chosen by the client from three presented options: **Brief's information
+architecture in Ledger's visual language** (D15, D16).
+
 Done (`codex/desk-redesign-foundation`, local only):
 
-- A1 design foundation — palette, type scale, radii, elevation, focus, motion and status
-  tokens; automatic dark mode removed (ADR-005). All status colours now clear 4.5:1.
-- A2 shell and dashboard — sidebar with workspace identity, command bar, mobile
-  disclosure navigation, day report reachable, summary strip that doubles as the saved-view
-  selector, one dominant table with the SPEC column order, and designed empty/loading/
-  capped/failed states.
+- A1 design foundation — Ledger palette, Newsreader/IBM Plex pairing, `.figure` numerals,
+  radii, elevation, focus, motion and status tokens; automatic dark mode removed
+  (ADR-005). All status colours clear 5.9:1.
+- A2 shell and navigation — sidebar with workspace identity, command bar, mobile
+  disclosure navigation, day report reachable for the first time.
+- Today (`/dashboard`) — deterministic day brief with clickable claims, work grouped by
+  why it needs doing, designed all-clear and empty states.
+- All leads (`/leads`) — the summary strip that doubles as the saved-view selector, one
+  dominant table in the SPEC column order, designed empty/loading/capped/failed states.
+- One shared lead feed, so the brief and the table cannot disagree.
 
 Outstanding for Goal 6:
 
-- A screenshot review at 390/768/1440 with a human looking at it. Everything verified so
-  far is DOM and computed-style evidence; no picture has been taken.
-- A3 lead workspace, then review, Ask, day report, team and settings.
+- A3 lead workspace — still on the old treatment and now visibly inconsistent with
+  Today and All leads. This is the next design slice.
+- Then review, Ask, day report, team and settings.
 - Uppercase micro-labels and the legacy `title`/`label` type tokens still live on those
   six screens.
 
