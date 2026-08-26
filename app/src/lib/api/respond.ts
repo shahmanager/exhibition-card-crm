@@ -25,6 +25,7 @@ const STATUS: Record<ApiError['code'], number> = {
   INVALID_INPUT: 400,
   CONFLICT: 409,
   UPSTREAM_FAILURE: 502,
+  RATE_LIMITED: 429,
   INTERNAL: 500,
 };
 

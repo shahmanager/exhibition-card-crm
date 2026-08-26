@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';
 import { createSession, setSessionCookie, publicUser } from '@/lib/auth/session';
+import { platformRateLimitAllows } from '@/lib/security/rate-limit';
 
 export const WINDOW_MS = 15 * 60 * 1000;
 export const MAX_ATTEMPTS = 5;
@@ -13,8 +14,11 @@ export function requestIp(request: Request): string {
     request.headers.get('x-real-ip') || 'unknown';
 }
 
-export function checkRateLimit(orgId: string, ip: string) {
+export async function checkRateLimit(orgId: string, ip: string) {
   const key = `${orgId}:${ip}`;
+  if (!(await platformRateLimitAllows('AUTH_RATE_LIMITER', key))) {
+    return { allowed: false, remainingMs: 60_000 };
+  }
   const now = Date.now();
   const current = attempts.get(key);
   if (!current || now - current.firstAt >= WINDOW_MS) {

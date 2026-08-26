@@ -130,7 +130,7 @@ export const POST = handle(async (request) => {
 
   // Rate limiting runs before any password comparison, so a locked-out client cannot
   // keep probing. Shared passwords make this the main brute-force defence.
-  const limit = checkRateLimit(org.id, ip);
+  const limit = await checkRateLimit(org.id, ip);
   if (!limit.allowed) {
     throw new ApiFailure('INVALID_INPUT', lockoutMessage(limit.remainingMs));
   }

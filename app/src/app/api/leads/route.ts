@@ -7,6 +7,7 @@ import { requireUser, requireManager } from '@/lib/api/guard';
 import { ApiFailure, handle, ok } from '@/lib/api/respond';
 import { listLeadSummaries } from '@/lib/leads/queries';
 import { processLead } from '@/lib/ai/pipeline';
+import { platformRateLimitAllows } from '@/lib/security/rate-limit';
 
 export const maxDuration = 60;
 
@@ -18,6 +19,9 @@ export const GET = handle(async (req) => {
 
 export const POST = handle(async (req) => {
   const session = await requireUser();
+  if (!(await platformRateLimitAllows('CAPTURE_RATE_LIMITER', session.orgId))) {
+    throw new ApiFailure('RATE_LIMITED', 'Capture is unusually busy. Saved items will retry shortly.');
+  }
   const body = await req.json().catch(() => null);
   if (!body || typeof body.clientLeadId !== 'string' || typeof body.capturedAt !== 'string' || !Array.isArray(body.assets)) {
     throw new ApiFailure('INVALID_INPUT', 'clientLeadId, capturedAt and assets are required.');
@@ -27,6 +31,12 @@ export const POST = handle(async (req) => {
   }
   if (body.assets.some((a: any) => !a || !['CARD_IMAGE', 'VOICE_NOTE'].includes(a.kind) || typeof a.storageKey !== 'string' || typeof a.mimeType !== 'string' || typeof a.bytes !== 'number' || typeof a.bytes === 'boolean' || !Number.isInteger(a.bytes) || a.bytes <= 0)) {
     throw new ApiFailure('INVALID_INPUT', 'Invalid asset.');
+  }
+  for (const asset of body.assets) {
+    const expectedStorageKey = `${session.orgId}/${body.clientLeadId}/${asset.kind.toLowerCase()}`;
+    if (asset.storageKey !== expectedStorageKey) {
+      throw new ApiFailure('INVALID_INPUT', 'Asset storageKey does not match this organisation and capture.');
+    }
   }
   const now = new Date();
   const existing = await db.select({ id: leads.id, orgId: leads.orgId }).from(leads).where(eq(leads.clientLeadId, body.clientLeadId)).limit(1);

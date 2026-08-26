@@ -1,6 +1,7 @@
 import { ApiFailure, handle, ok } from '@/lib/api/respond';
 import { putObject, verifyMediaToken } from '@/lib/storage/r2';
 import { enforceByteLength, UploadLengthError } from '@/lib/storage/upload-stream';
+import { platformRateLimitAllows } from '@/lib/security/rate-limit';
 
 export const PUT = handle(async (request) => {
   const token = new URL(request.url).searchParams.get('token');
@@ -9,6 +10,10 @@ export const PUT = handle(async (request) => {
   let payload;
   try { payload = await verifyMediaToken(token, 'put'); }
   catch { throw new ApiFailure('FORBIDDEN', 'Upload authorization is invalid or expired.'); }
+
+  if (!(await platformRateLimitAllows('MEDIA_WRITE_RATE_LIMITER', payload.key))) {
+    throw new ApiFailure('RATE_LIMITED', 'Too many upload retries. Wait a moment and try again.');
+  }
 
   const contentType = request.headers.get('content-type')?.split(';')[0]?.trim();
   const contentLengthHeader = request.headers.get('content-length');

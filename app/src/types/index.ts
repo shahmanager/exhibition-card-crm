@@ -269,6 +269,7 @@ export interface ApiError {
     | 'INVALID_INPUT'
     | 'CONFLICT'
     | 'UPSTREAM_FAILURE'
+    | 'RATE_LIMITED'
     | 'INTERNAL';
   message: string;
   details?: unknown;

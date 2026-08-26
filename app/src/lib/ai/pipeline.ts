@@ -35,21 +35,14 @@ export interface ProcessLeadResult {
 
 /**
  * Fetch raw binary buffer for a lead asset.
- * Tries storage module if present, or HTTP fetch if key is a URL/presigned link.
+ * Reads only from the Worker's private media binding. User-supplied URLs are never
+ * fetched: every capture must reference an organisation-owned signed upload key.
  */
 async function fetchAssetBuffer(storageKey: string): Promise<Buffer | null> {
   try {
     const object = await readAfterWrite(() => getObject(storageKey));
     if (object) return object;
 
-    // Seed data and external migrations may still carry an absolute asset URL.
-    if (storageKey.startsWith('http://') || storageKey.startsWith('https://')) {
-      const res = await fetch(storageKey);
-      if (res.ok) {
-        const arrayBuf = await res.arrayBuffer();
-        return Buffer.from(arrayBuf);
-      }
-    }
   } catch (err) {
     console.error(`[AI Pipeline] Failed to fetch asset buffer for key ${storageKey}:`, err);
   }

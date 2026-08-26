@@ -2,6 +2,7 @@ import { ApiFailure, handle } from '@/lib/api/respond';
 import { requireUser } from '@/lib/api/guard';
 import { getSignedUploadUrl } from '@/lib/storage';
 import type { AssetKind } from '@/types';
+import { platformRateLimitAllows } from '@/lib/security/rate-limit';
 
 const MAX_BYTES = 12 * 1024 * 1024;
 const MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'audio/webm', 'audio/mp4', 'audio/mpeg']);
@@ -9,6 +10,9 @@ const KINDS = new Set<AssetKind>(['CARD_IMAGE', 'VOICE_NOTE']);
 
 export const POST = handle(async (request) => {
   const session = await requireUser();
+  if (!(await platformRateLimitAllows('CAPTURE_RATE_LIMITER', session.orgId))) {
+    throw new ApiFailure('RATE_LIMITED', 'Capture is unusually busy. Wait a moment and try again.');
+  }
   const body = await request.json().catch(() => null) as {
     kind?: unknown; mimeType?: unknown; bytes?: unknown; leadId?: unknown; clientLeadId?: unknown;
   } | null;

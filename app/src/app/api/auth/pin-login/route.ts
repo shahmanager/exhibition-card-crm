@@ -15,7 +15,7 @@ export const POST = handle(async (request) => {
   const org = await findOrgBySlug(body.orgSlug.trim());
   if (!org) throw new ApiFailure('INVALID_INPUT', 'Incorrect PIN');
   const ip = requestIp(request);
-  const limit = checkRateLimit(org.id, ip);
+  const limit = await checkRateLimit(org.id, ip);
   if (!limit.allowed) throw new ApiFailure('INVALID_INPUT', lockoutMessage(limit.remainingMs));
 
   const candidates = await db.select().from(users).where(and(eq(users.orgId, org.id), eq(users.role, 'collector')));

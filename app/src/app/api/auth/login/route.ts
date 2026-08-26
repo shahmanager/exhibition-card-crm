@@ -15,7 +15,7 @@ export const POST = handle(async (request) => {
   const [user] = await db.select().from(users).where(eq(users.email, body.email.trim().toLowerCase())).limit(1);
   if (!user || user.role !== 'manager') throw new ApiFailure('INVALID_INPUT', 'Incorrect password.');
   const ip = requestIp(request);
-  const limit = checkRateLimit(user.orgId, ip);
+  const limit = await checkRateLimit(user.orgId, ip);
   if (!limit.allowed) throw new ApiFailure('INVALID_INPUT', lockoutMessage(limit.remainingMs));
   if (!(await verifySecret(body.password, user.passwordHash))) {
     recordFailedAttempt(user.orgId, ip);
