@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   title: 'CardDesk',
   description: 'Capture exhibition leads from a visiting card and one spoken line.',
   manifest: '/manifest.json',
+  icons: { icon: '/icons/icon.svg' },
 };
 
 export const viewport: Viewport = {
