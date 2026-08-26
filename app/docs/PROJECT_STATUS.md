@@ -7,19 +7,20 @@ Last verified: 2026-08-26 (Asia/Kolkata)
 | Item | State |
 |---|---|
 | Live URL | `https://carddesk-exhibition.devam-vantage.workers.dev` |
-| Production Git baseline | `main` / `origin/main` at `6ab8b72` when this document was written |
-| Observed production Worker version | `d55f8217-ec87-4477-aaa6-d4d7bed3f5f8` |
+| Deployed runtime source commit | `760e41c` |
+| Active production Worker version | `d0088404-f0e2-47c5-8454-df8212cb40f0` at 100% traffic |
+| Previous rollback Worker version | `d55f8217-ec87-4477-aaa6-d4d7bed3f5f8` |
 | Frozen night release | `codex/night-security-sales-intent` at `2e1b872` |
 | Documentation/handoff branch | `codex/project-docs-handoff`, based on the frozen night release |
-| Production deployment from these branches | **Not deployed** |
-| Remote push from these branches | **Not performed** |
+| Production deployment from these branches | **Deployed 2026-08-26** |
+| Remote push from these branches | **Merged and pushed to `origin/main`** |
 
 Always verify Git and Cloudflare state again before deployment; identifiers above are a
 dated handoff, not a permanent guarantee.
 
 ## Goal 1 — Card/photo + voice/written note to CRM
 
-Status: **Implemented; hardening release prepared but not live.**
+Status: **Implemented; hardening release deployed.**
 
 Current capability:
 
@@ -35,7 +36,7 @@ Current capability:
   summary, duplicate detection, review queue, retry, edit, merge, CSV export, delete.
 - Manager CRM dashboard, lead detail, stage, activities, Ask, day report, team state.
 
-Prepared night release adds:
+Production release adds:
 
 - Full-photo inspection for handwritten requirements outside the visiting-card edges.
 - Unified voice/collector/written-photo evidence.
@@ -159,13 +160,11 @@ Preserve Collect Mode reliability and large-target ergonomics.
 
 ## Immediate next sequence
 
-1. At low traffic, user explicitly authorizes merging/deploying the frozen night
-   release. Run preflight and post-deploy smoke checks.
-2. Merge documentation branch after the release branch, without deploying unfinished
-   goals.
-3. Produce the Desk Mode design foundation and dashboard/lead-detail slice on its own
+1. User performs manual authenticated acceptance of capture, extraction, voice, CRM,
+   and written-note intent on the deployed build.
+2. Produce the Desk Mode design foundation and dashboard/lead-detail slice on its own
    branch; review screenshots before rollout.
-4. Configure real client catalog/outcomes and complete Goal 2 outbox/approval.
-5. Obtain recorder vendor/API artifacts; then design Goal 3 contract and ingestion.
-6. Confirm official WhatsApp integration feasibility before Goal 4 implementation.
-7. Add normalized interaction/product/account data before Goal 5 recommendations.
+3. Configure real client catalog/outcomes and complete Goal 2 outbox/approval.
+4. Obtain recorder vendor/API artifacts; then design Goal 3 contract and ingestion.
+5. Confirm official WhatsApp integration feasibility before Goal 4 implementation.
+6. Add normalized interaction/product/account data before Goal 5 recommendations.
