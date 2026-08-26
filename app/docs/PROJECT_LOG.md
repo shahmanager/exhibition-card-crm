@@ -6,7 +6,7 @@ state, and continuation context. Commit ids may be filled after commit when nece
 ## 2026-08-26 — Agent context and Opus 5 handoff
 
 - Branch: `codex/project-docs-handoff`
-- Commit: pending at time of entry
+- Implementation commit: `26e42b2`
 - Change: added root agent/Claude rules, human README, indexed architecture/API/AI/design/security docs, Goals 1–6 status, Opus work packages, decision records, and learning loop.
 - Reason: long conversation and missing/stale internal specs made new agents repeat
   mistakes, misstate deployment status, and lack a clear plan for Goals 2–5/design.
