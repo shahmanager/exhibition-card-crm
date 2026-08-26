@@ -17,6 +17,8 @@ expensive-to-reverse decisions use immutable ADRs in `docs/decisions/`.
 | D10 | Commercial intent class is separate from HOT/WARM/COLD priority | commitment and urgency answer different sales questions |
 | D11 | Media has no automatic TTL at present | client needs original evidence; deletion is explicit until retention policy is agreed |
 | D12 | Provider integrations use vendor-neutral core + adapters | ship only relevant Vantage modules without coupling CRM to one vendor |
+| D13 | One reviewed light theme; automatic dark mode removed | an unreviewed `prefers-color-scheme` palette is a second untested product, and leaked half-dark native controls |
+| D14 | Dashboard saved views are computed in the browser over the loaded page | `intentType` lives in unindexed JSON; view switching must not cost a D1 query, and the 200-lead page equals the org at exhibition scale |
 
 ## ADR index
 
@@ -24,6 +26,7 @@ expensive-to-reverse decisions use immutable ADRs in `docs/decisions/`.
 - [ADR-002: Offline-first idempotent capture](decisions/ADR-002-offline-capture.md)
 - [ADR-003: Evidence-first AI and sales-intent taxonomy](decisions/ADR-003-evidence-first-ai.md)
 - [ADR-004: Approval-gated outbound and connector boundary](decisions/ADR-004-approval-gated-outbound.md)
+- [ADR-005: One reviewed light theme; automatic dark mode removed](decisions/ADR-005-single-reviewed-light-theme.md)
 
 When a decision changes, add a new ADR that supersedes the old one. Do not delete old
 reasoning.

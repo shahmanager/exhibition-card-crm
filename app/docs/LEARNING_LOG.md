@@ -82,3 +82,30 @@ platform behavior. Never delete history. Redact client data and secrets.
 - Rule: code/config changes update relevant docs in same commit; retention always gets an
   ADR/status update.
 - Prevention: documentation contract and stale-string scans.
+
+## L-010 — A scripted `.focus()` cannot prove a focus ring is visible
+
+- Mistake: verified the new shared focus treatment by calling `element.focus()` from the
+  console and reading `getComputedStyle().outlineColor`. Every control reported
+  `rgba(0, 0, 0, 0)`, which looked like the whole accessibility gate had failed.
+- Root cause: the ring is defined on `:focus-visible`. A programmatic focus after a mouse
+  click does not match that pseudo-class, so the measurement was of the resting state,
+  not the focused one. The ring was correct the entire time.
+- Rule: prove focus states by pressing a real `Tab` key and reading `document.activeElement`
+  plus `el.matches(':focus-visible')`. Never assert a focus style from scripted focus.
+- Cost if believed: the "fix" would have been to move the ring from `:focus-visible` to
+  `:focus`, which puts a persistent outline on every control a manager clicks — a visible
+  regression introduced to satisfy a broken measurement.
+- Prevention: browser accessibility checks in this project use key presses, not `.focus()`.
+
+## L-011 — Verifying a mutation immediately after dispatching it reads the old row
+
+- Mistake: changed a lead's pipeline stage through the UI, re-read `/api/leads` 1.8s
+  later, saw the previous stage, and recorded it as a silent write failure with a masked
+  error.
+- Root cause: the read raced the in-flight `PATCH`. Querying the local D1 file directly
+  showed the write had landed, with its activity row, at the expected moment.
+- Rule: confirm a mutation against the datastore or against the mutation's own response,
+  not against a separately-issued list request timed by a sleep.
+- Prevention: this is why the dashboard's optimistic stage change reverts on a non-OK
+  response rather than on a timeout — the response is the only reliable signal.

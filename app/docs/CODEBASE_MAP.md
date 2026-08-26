@@ -31,7 +31,8 @@
 | `/team` | manager | `src/app/(desk)/team/page.tsx` |
 | `/settings` | manager | `src/app/(desk)/settings/page.tsx` |
 
-`src/app/(desk)/layout.tsx` applies server auth and `DeskShell` navigation.
+`src/app/(desk)/layout.tsx` applies server auth, resolves the workspace identity via
+`lib/desk/workspace.ts`, and renders `DeskShell` navigation.
 `src/middleware.ts` performs early cookie/path routing but never replaces server guards.
 
 ## Capture path
@@ -70,15 +71,18 @@ AI schema and TypeScript types must evolve together. Update `SPEC_AI_PIPELINE.md
 
 | File | Responsibility |
 |---|---|
-| `components/desk/Shell.tsx` | manager navigation and content frame |
-| `components/desk/DashboardClient.tsx` | polling, filtering, sorting, card/table mode |
-| `components/desk/LeadCard.tsx` | compact lead scan card |
-| `components/desk/LeadTableRow.tsx` | dense manager row and header |
+| `components/desk/Shell.tsx` | sidebar/command-bar frame, workspace identity, mobile disclosure nav |
+| `components/desk/DashboardClient.tsx` | polling, search, view/sort state, table-or-list switch |
+| `components/desk/SummaryStrip.tsx` | operational counts that are also the saved-view selector |
+| `components/desk/LeadCard.tsx` | lead list item below 1024px and for Ask results |
+| `components/desk/LeadTableRow.tsx` | dominant manager table row and sortable header |
 | `components/desk/LeadDetail.tsx` | full record, editing, evidence, delete/retry |
 | `components/desk/ActionButtons.tsx` | call/WhatsApp/email/VCF/follow-up draft actions |
 | `components/desk/ActivityTimeline.tsx` | append/display CRM activities |
 | `components/desk/PipelineSelector.tsx` | sales stage |
 | `components/desk/InlineField.tsx` | extraction correction |
+| `lib/leads/views.ts` | saved-view predicates and counts shared by the strip and the table |
+| `lib/desk/workspace.ts` | org + active event for the shell, org-scoped, fails soft |
 | `lib/leads/queries.ts` | tenant-scoped list/detail query and signed media URLs |
 | `lib/format.ts` | safe display and contact-link formatting |
 | `src/app/globals.css` | design tokens and global behavior |

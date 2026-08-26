@@ -24,10 +24,10 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FAFAFA' },
-    { media: '(prefers-color-scheme: dark)', color: '#0A0A0A' },
-  ],
+  // One reviewed light theme (globals.css / ADR-0003), so one theme colour. The old
+  // pair advertised a dark theme the product no longer ships, which is how a phone
+  // ended up painting a black status bar above a white capture screen.
+  themeColor: '#F7F6F3',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

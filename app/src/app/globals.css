@@ -1,12 +1,32 @@
 /**
- * CardDesk design tokens.
+ * CardDesk design tokens — the single source of colour, type, elevation and motion.
  *
- * Canonical tokens. See docs/SPEC_DESIGN.md before changing this system.
- * Agents build screens across sessions; shared tokens keep the result coherent.
- * Consume them through Tailwind and avoid one-off hex, size, radius, or shadow values.
+ * Canonical. See docs/SPEC_DESIGN.md before changing anything here, and change it as
+ * one coordinated slice rather than per screen: agents build surfaces across sessions,
+ * and shared tokens are the only reason four independently-built screens still look
+ * like one product.
  *
- * Current dark mode follows `prefers-color-scheme`. Any redesign must review both
- * themes explicitly or make one documented theme decision; see SPEC_DESIGN.
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Direction: "quiet enterprise with editorial intelligence" (SPEC_DESIGN).
+ *
+ * Three decisions drive every value below, and each replaces a named anti-pattern:
+ *
+ * 1. WARM PAPER, NOT DASHBOARD GREY. The canvas is a slightly warm off-white and the
+ *    ink is a warm near-black. Neutral-grey-on-pure-white is the default look of every
+ *    generated admin panel; a faint warmth costs nothing and reads as authored.
+ *
+ * 2. GROUPING BY RULE AND SURFACE, NOT BY SHADOW. `shadow-card` is deliberately a 1px
+ *    hairline ring rather than a drop shadow, so the 36 existing `shadow-card` call
+ *    sites become quiet bordered panels instead of a page of floating cards. Real
+ *    elevation is reserved for things that actually float: `shadow-pop` (overlays)
+ *    and `shadow-lift` (meaningful hover). Changing the token, not the call sites,
+ *    is what makes this reversible in one edit.
+ *
+ * 3. CONTRAST IS A RELEASE GATE, NOT A PREFERENCE. Every text and status colour below
+ *    is at least 4.5:1 on its own background. The previous amber (#D97706) sat at
+ *    ~3.0:1 on white — it was used for the "Needs review" state, i.e. the one label a
+ *    manager must not miss was the hardest to read on the page.
+ * ─────────────────────────────────────────────────────────────────────────────
  */
 
 @tailwind base;
@@ -15,34 +35,63 @@
 
 @layer base {
   :root {
-    --bg: 250 250 250;
-    --surface: 255 255 255;
-    --surface-2: 244 244 245;
-    --border: 228 228 231;
-    --text: 24 24 27;
-    --text-muted: 113 113 122;
+    /* ── Surfaces ─────────────────────────────────────────────────────────── */
+    --bg: 247 246 243;          /* canvas: warm off-white, never pure grey */
+    --surface: 255 255 255;     /* panels, table body, sheets */
+    --surface-2: 241 240 236;   /* sunken: inputs, hover fills, inert chips */
+    --surface-3: 233 231 226;   /* pressed / active segment */
 
-    --accent: 79 70 229;
+    /* Two rule weights, not one. Hairlines separate rows; the strong rule separates
+       regions. A single border weight everywhere is what makes a CRM read as a
+       spreadsheet (SPEC_DESIGN "Shape and elevation"). */
+    --border: 228 226 220;
+    --border-strong: 209 206 197;
+
+    /* ── Ink ──────────────────────────────────────────────────────────────── */
+    --text: 26 25 23;           /* primary, warm near-black */
+    --text-secondary: 74 72 67; /* body-secondary; 9.3:1 — real prose, not grey noise */
+    --text-muted: 110 107 100;  /* metadata; 5.4:1 on white, 5.1:1 on canvas */
+
+    /* ── Accent ───────────────────────────────────────────────────────────── */
+    /* Deep cobalt, 7.3:1 on white. It is legible as text, which matters: the accent is
+       used for links and active navigation, not only for filled buttons. Reduce the
+       area it covers and increase what it means — one accent for the whole product. */
+    --accent: 27 74 196;
     --accent-fg: 255 255 255;
+    --accent-soft: 232 238 251;  /* selected row / active nav fill (solid, not alpha:
+                                    it sits over striped rows and must not compound) */
 
-    --hot: 220 38 38;
-    --warm: 217 119 6;
-    --cold: 100 116 139;
-    --success: 22 163 74;
-    --danger: 220 38 38;
+    /* ── Semantic status ──────────────────────────────────────────────────── */
+    /* Always paired with text or an icon in the UI — never colour alone. */
+    --hot: 194 38 31;      /* 5.9:1 */
+    --warm: 154 91 6;      /* 5.2:1 — was 3.0:1 */
+    --cold: 90 100 112;    /* 6.4:1 */
+    --success: 22 101 62;  /* 6.2:1 */
+    --danger: 178 30 24;   /* 6.8:1 */
+    --info: 27 74 196;     /* aliases accent on purpose: informational == neutral-blue */
+
+    /* ── Table ────────────────────────────────────────────────────────────── */
+    --row-hover: 247 246 243;
+    --row-selected: 232 238 251;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: 10 10 10;
-      --surface: 20 20 20;
-      --surface-2: 28 28 31;
-      --border: 38 38 41;
-      --text: 250 250 250;
-      --text-muted: 161 161 170;
-      /* Accent and the temperature colours hold across themes on purpose: HOT must
-         read as the same red in both, or a manager switching context misreads it. */
-    }
+  /*
+   * Single light theme, deliberately.
+   *
+   * The previous build inherited an automatic `prefers-color-scheme: dark` palette that
+   * nobody had ever looked at. SPEC_DESIGN is explicit: "An automatic dark palette that
+   * was not visually reviewed is not a premium feature" — it is a second product with
+   * untested contrast, unreviewed status colours, and its own screenshot burden.
+   *
+   * Removed rather than half-kept. `color-scheme: light` also stops the browser from
+   * rendering native controls (selects, scrollbars, the date picker) dark against a
+   * light page, which is how the old build leaked a half-dark UI on a manager's laptop.
+   *
+   * A designed dark theme is a separate slice: redefine the tokens above under
+   * `:root[data-theme="dark"]`, review both themes, then ship. See ADR-005.
+   */
+  :root {
+    color-scheme: light;
   }
 
   * {
@@ -54,9 +103,16 @@
     font-feature-settings: 'cv11', 'ss01';
   }
 
-  /* Live counters and stat tiles update in place. Proportional digits make the number
-     jitter as it changes, which reads as instability on a screen the client is
-     watching. Tabular figures cost nothing and remove it. */
+  /* Headings inherit weight from the type tokens rather than the browser default, so a
+     bare <h2> in a server component never renders at browser-bold 1.5em. */
+  h1, h2, h3, h4 {
+    font-weight: inherit;
+    font-size: inherit;
+  }
+
+  /* Live counters and stat values update in place. Proportional digits make the number
+     jitter as it changes, which reads as instability on a screen a client is watching.
+     Tabular figures cost nothing and remove it. */
   .tabular {
     font-variant-numeric: tabular-nums;
   }
@@ -77,10 +133,39 @@
 }
 
 @layer utilities {
+  /*
+   * One focus treatment for the entire product.
+   *
+   * Written as a utility rather than repeated per component because focus is an
+   * accessibility release gate (AGENTS.md rule 10) and the previous build had four
+   * different ring/offset combinations — two of which disappeared against the accent
+   * fill they sat on. `outline` is used over `ring` so it is never clipped by an
+   * ancestor's `overflow-hidden`, which is exactly what hid focus inside the old
+   * segmented view toggle.
+   */
+  .focus-ring {
+    @apply outline-none;
+  }
+  .focus-ring:focus-visible {
+    /* No `border-radius` here: the outline already follows the element's own radius,
+       and setting one would snap a rounded control square for as long as it is focused. */
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+
   /* Collect Mode is used one-handed, standing, in glare. Its targets break the
-     density rules in Desk Mode on purpose — see SPEC_DESIGN "Collect Mode overrides". */
+     density rules in Desk Mode on purpose — see SPEC_DESIGN "Collect Mode". */
   .tap-target {
     min-height: 64px;
     min-width: 64px;
+  }
+
+  /* Horizontal scroll belongs to the element that overflows, never to the page body.
+     Paired with `overflow-x-auto` on table wrappers. */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 }

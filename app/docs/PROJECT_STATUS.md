@@ -148,7 +148,24 @@ let a model fabricate demand or inventory numbers.
 
 ## Goal 6 — Premium AI-native CRM design
 
-Status: **New goal; specification prepared, implementation not started.**
+Status: **Slices A1 and A2 implemented on a branch; not reviewed visually, not deployed.**
+
+Done (`codex/desk-redesign-foundation`, local only):
+
+- A1 design foundation — palette, type scale, radii, elevation, focus, motion and status
+  tokens; automatic dark mode removed (ADR-005). All status colours now clear 4.5:1.
+- A2 shell and dashboard — sidebar with workspace identity, command bar, mobile
+  disclosure navigation, day report reachable, summary strip that doubles as the saved-view
+  selector, one dominant table with the SPEC column order, and designed empty/loading/
+  capped/failed states.
+
+Outstanding for Goal 6:
+
+- A screenshot review at 390/768/1440 with a human looking at it. Everything verified so
+  far is DOM and computed-style evidence; no picture has been taken.
+- A3 lead workspace, then review, Ask, day report, team and settings.
+- Uppercase micro-labels and the legacy `title`/`label` type tokens still live on those
+  six screens.
 
 Target: premium Salesforce/Zoho-level information architecture with simpler scanning,
 stronger taste, less visual noise, and contextual AI. It must feel intentionally
@@ -163,8 +180,8 @@ Preserve Collect Mode reliability and large-target ergonomics.
    release. Run preflight and post-deploy smoke checks.
 2. Merge documentation branch after the release branch, without deploying unfinished
    goals.
-3. Produce the Desk Mode design foundation and dashboard/lead-detail slice on its own
-   branch; review screenshots before rollout.
+3. Review the `codex/desk-redesign-foundation` dashboard screenshots, then continue with
+   the lead workspace (A3) on the same branch.
 4. Configure real client catalog/outcomes and complete Goal 2 outbox/approval.
 5. Obtain recorder vendor/API artifacts; then design Goal 3 contract and ingestion.
 6. Confirm official WhatsApp integration feasibility before Goal 4 implementation.

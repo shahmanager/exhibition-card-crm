@@ -1,7 +1,13 @@
 /**
  * Skeleton rows for the lead list.
- * Shown while PENDING or loading — never a spinner (SPEC_DESIGN).
- * A skeleton shows the shape of what is arriving, making the wait feel shorter.
+ *
+ * Shown while a lead is PENDING or PROCESSING — never a spinner (SPEC_DESIGN). A
+ * skeleton shows the shape of what is arriving, which makes the same wait feel shorter,
+ * and in a table it also holds the column widths still so rows do not jump as each
+ * lead finishes extraction.
+ *
+ * The cell count must match LeadTableHeader. A short skeleton row silently collapses
+ * the table's column widths for as long as it is on screen.
  */
 
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,36 +15,35 @@ import { Skeleton } from '@/components/ui/skeleton';
 export function LeadCardSkeleton({ label = 'Reading card…' }: { label?: string }) {
   return (
     <div
-      className="flex items-start gap-4 rounded-card bg-surface shadow-card px-5 py-4"
+      className="rounded-card border border-border bg-surface px-4 py-3"
       aria-label={label}
       aria-busy="true"
     >
-      {/* Avatar placeholder */}
-      <Skeleton className="w-10 h-10 rounded-control shrink-0" />
-
-      <div className="flex-1 min-w-0 space-y-2">
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-4 w-32 rounded" />
-          <Skeleton className="h-5 w-16 rounded-lg" />
+      <div className="flex items-start gap-2.5">
+        <Skeleton className="mt-2 h-[7px] w-[7px] shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <Skeleton className="h-4 w-36 rounded" />
+            <Skeleton className="h-3 w-12 rounded" />
+          </div>
+          <Skeleton className="h-3 w-52 rounded" />
+          <Skeleton className="h-4 w-full max-w-xs rounded" />
         </div>
-        <Skeleton className="h-3.5 w-48 rounded" />
-        <Skeleton className="h-3.5 w-full max-w-sm rounded" />
       </div>
-
-      <Skeleton className="h-3.5 w-12 rounded shrink-0 mt-1" />
     </div>
   );
 }
 
 export function LeadTableRowSkeleton() {
   return (
-    <tr className="border-b border-border" aria-busy="true">
-      <td className="px-4 py-3"><Skeleton className="h-4 w-32" /></td>
+    <tr className="border-b border-border" aria-busy="true" aria-label="Reading card…">
       <td className="px-4 py-3"><Skeleton className="h-4 w-24" /></td>
-      <td className="px-4 py-3"><Skeleton className="h-5 w-16 rounded-lg" /></td>
-      <td className="px-4 py-3"><Skeleton className="h-4 w-20" /></td>
+      <td className="px-4 py-3"><Skeleton className="h-4 w-32" /></td>
+      <td className="px-4 py-3"><Skeleton className="h-4 w-28" /></td>
+      <td className="px-4 py-3"><Skeleton className="h-4 w-28" /></td>
+      <td className="px-4 py-3"><Skeleton className="h-6 w-20" /></td>
       <td className="px-4 py-3"><Skeleton className="h-4 w-16" /></td>
-      <td className="px-4 py-3"><Skeleton className="h-4 w-12" /></td>
+      <td className="px-4 py-3"><Skeleton className="h-4 w-10" /></td>
     </tr>
   );
 }

@@ -1,25 +1,94 @@
 'use client';
 
 /**
- * Dense sortable table row for the lead list toggle view.
+ * The dominant lead table row.
  *
- * Supports inline editing of the stage field. A lead can exist with all null extraction
- * fields — every cell has a null-safe fallback. Horizontal scroll lives on the table's
- * own container; the page body never scrolls sideways (SPEC_DESIGN).
+ * Column order follows SPEC_DESIGN "Dashboard": priority/intent, person + company,
+ * products/need, next action, stage, owner + captured, state. That order is the
+ * manager's own reading order — why now, who, what they want, what I do, where it is.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Why there are no pills in this row
+ *
+ * The previous row carried an intent pill, a temperature pill and a review pill side by
+ * side: three bordered, tinted, uppercase chips competing for the same glance, on every
+ * one of 200 rows. SPEC_DESIGN: "One row should not display three competing pills when
+ * text/icon or column placement communicates the state better."
+ *
+ * So: temperature becomes a 7px dot in front of the intent text (colour carries urgency,
+ * text carries meaning, and the pair is never colour-alone). Order-class intent is the
+ * one thing rendered in a semantic colour, because a confirmed order is the only row
+ * state worth pulling a manager's eye across the table. Review and processing state move
+ * to their own trailing column, where "nothing here" is the common, quiet case.
+ *
+ * Every cell is null-safe: a lead ten seconds old has a photo, a status and a captured
+ * time, and nothing else (docs/DECISIONS.md D5).
+ * ─────────────────────────────────────────────────────────────────────────────
  */
 
 import Link from 'next/link';
 import { useState } from 'react';
-import type { LeadSummary, PipelineStage } from '@/types';
-import { TemperaturePill } from '@/components/ui/temperature-pill';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
+
+import type { LeadSummary, PipelineStage, SalesIntent, Temperature } from '@/types';
 import { LeadTableRowSkeleton } from './LeadSkeleton';
 import { PipelineSelector } from './PipelineSelector';
-import { displayName, displayCompany, relativeTime } from '@/lib/format';
+import { displayCompany, displayName, relativeTime } from '@/lib/format';
+import { isOrder } from '@/lib/leads/views';
 import { cn } from '@/lib/utils';
-import { SalesIntentPill } from '@/components/ui/sales-intent-pill';
 
 export type SortKey = 'capturedAt' | 'fullName' | 'leadScore' | 'stage';
 export type SortDir = 'asc' | 'desc';
+
+const INTENT_LABELS: Record<SalesIntent, string> = {
+  CONFIRMED_ORDER: 'Confirmed order',
+  SOFT_ORDER: 'Soft order',
+  HOT_ENQUIRY: 'Hot enquiry',
+  ENQUIRY: 'Enquiry',
+  GENERAL_INTEREST: 'General interest',
+  NO_CLEAR_INTENT: 'No clear intent',
+};
+
+const DOT_TONE: Record<Temperature, string> = {
+  HOT: 'bg-hot',
+  WARM: 'bg-warm',
+  COLD: 'bg-cold',
+};
+
+/** Colour plus an accessible name — never colour alone (AGENTS.md rule 10). */
+function TemperatureDot({ value }: { value: Temperature | null }) {
+  if (!value) {
+    return <span aria-hidden className="mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full border border-border-strong" />;
+  }
+  const label = { HOT: 'Hot', WARM: 'Warm', COLD: 'Cold' }[value];
+  return (
+    <span className="mt-1.5 shrink-0">
+      <span aria-hidden className={cn('block h-[7px] w-[7px] rounded-full', DOT_TONE[value])} />
+      <span className="sr-only">{label} priority. </span>
+    </span>
+  );
+}
+
+function PriorityCell({ lead }: { lead: LeadSummary }) {
+  const intent = lead.intentType ? INTENT_LABELS[lead.intentType] : null;
+  return (
+    <div className="flex items-start gap-2">
+      <TemperatureDot value={lead.temperature ?? null} />
+      <div className="min-w-0">
+        <p className={cn('text-body-sm', isOrder(lead) ? 'font-medium text-success' : 'text-text')}>
+          {intent ?? 'Not classified'}
+        </p>
+        {lead.leadScore !== null && (
+          <p className="tabular text-meta text-text-muted">Score {lead.leadScore}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Blank() {
+  return <span className="text-text-muted">—</span>;
+}
 
 export function LeadTableRow({
   lead,
@@ -31,28 +100,10 @@ export function LeadTableRow({
   onRetry?: (id: string) => void;
 }) {
   const [stageSaving, setStageSaving] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   if (lead.processingStatus === 'PENDING' || lead.processingStatus === 'PROCESSING') {
     return <LeadTableRowSkeleton />;
-  }
-
-  if (lead.processingStatus === 'FAILED') {
-    return (
-      <tr className="border-b border-border bg-danger/5">
-        <td className="px-4 py-3 text-body text-text-muted italic" colSpan={7}>
-          Couldn't read this card
-          {onRetry && (
-            <button
-              type="button"
-              onClick={() => onRetry(lead.id)}
-              className="ml-3 text-accent underline text-label"
-            >
-              Retry
-            </button>
-          )}
-        </td>
-      </tr>
-    );
   }
 
   async function handleStageChange(stage: PipelineStage) {
@@ -65,64 +116,88 @@ export function LeadTableRow({
     }
   }
 
+  async function handleRetry() {
+    if (!onRetry) return;
+    setRetrying(true);
+    try {
+      await Promise.resolve(onRetry(lead.id));
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  const failed = lead.processingStatus === 'FAILED';
+
   return (
-    <tr
-      className={cn(
-        'border-b border-border transition-colors duration-tap',
-        'hover:bg-surface-2/50',
-      )}
-    >
-      {/* Name */}
-      <td className="px-4 py-3 min-w-[160px]">
-        <Link
-          href={`/leads/${lead.id}`}
-          className="text-body text-text hover:text-accent transition-colors duration-tap focus-visible:outline-none focus-visible:underline"
-        >
-          {displayName(lead.fullName)}
-        </Link>
-      </td>
-
-      {/* Company */}
-      <td className="px-4 py-3 min-w-[140px] text-body text-text-muted">
-        <p>{displayCompany(lead.companyName) || <span className="text-border">—</span>}</p>
-        {lead.primaryPhone && <p className="mt-1 text-label">{lead.primaryPhone}</p>}
-        {lead.primaryEmail && <p className="text-label">{lead.primaryEmail}</p>}
-        {lead.website && <p className="text-label">{lead.website}</p>}
-      </td>
-
-      {/* Commercial intent and requested products */}
-      <td className="px-4 py-3 min-w-[220px]">
-        <SalesIntentPill value={lead.intentType} />
-        {lead.productsWanted.length > 0 ? (
-          <p className="mt-1 text-body font-medium text-text line-clamp-2">{lead.productsWanted.join(' · ')}</p>
+    <tr className="border-b border-border align-top transition-colors duration-pop hover:bg-row-hover">
+      {/* Priority — why this row, now */}
+      <td className="px-4 py-3">
+        {failed ? (
+          <p className="text-body-sm text-text-muted">Not read</p>
         ) : (
-          <p className="mt-1 text-label italic text-text-muted">No product need captured</p>
+          <PriorityCell lead={lead} />
         )}
       </td>
 
-      {/* Temperature */}
+      {/* Person + company */}
       <td className="px-4 py-3">
-        <TemperaturePill value={lead.temperature ?? null} />
+        <Link
+          href={`/leads/${lead.id}`}
+          className="focus-ring text-body-sm font-medium text-text underline-offset-2 hover:text-accent hover:underline"
+        >
+          {failed ? "Couldn't read this card" : displayName(lead.fullName)}
+        </Link>
+        <p className="truncate text-meta text-text-muted">
+          {displayCompany(lead.companyName) || (failed ? 'Photo and note are safe' : '—')}
+        </p>
+        {lead.primaryPhone && <p className="tabular text-meta text-text-muted">{lead.primaryPhone}</p>}
       </td>
 
-      {/* Score */}
-      <td className="px-4 py-3 text-body tabular text-text-muted">
-        {lead.leadScore !== null ? lead.leadScore : <span className="text-border">—</span>}
+      {/* What they want */}
+      <td className="px-4 py-3 text-body-sm text-text-secondary">
+        {lead.productsWanted.length > 0 ? (
+          <span className="line-clamp-2">{lead.productsWanted.join(' · ')}</span>
+        ) : (
+          <Blank />
+        )}
       </td>
 
-      {/* Stage — inline editable */}
-      <td className="px-4 py-3 min-w-[140px]">
-        <PipelineSelector
-          value={lead.stage}
-          onChange={handleStageChange}
-          disabled={stageSaving}
-          compact
-        />
+      {/* Next action */}
+      <td className="px-4 py-3 text-body-sm text-text-secondary">
+        {lead.nextAction ? <span className="line-clamp-2">{lead.nextAction}</span> : <Blank />}
       </td>
 
-      {/* Captured */}
-      <td className="px-4 py-3 text-body text-text-muted whitespace-nowrap">
-        {relativeTime(lead.capturedAt)}
+      {/* Stage */}
+      <td className="px-4 py-3">
+        <PipelineSelector value={lead.stage} onChange={handleStageChange} disabled={stageSaving} compact />
+      </td>
+
+      {/* Owner + captured */}
+      <td className="whitespace-nowrap px-4 py-3">
+        <p className="text-body-sm text-text-secondary">{lead.capturedByName}</p>
+        <p className="text-meta text-text-muted">{relativeTime(lead.capturedAt)}</p>
+      </td>
+
+      {/* State — quiet when there is nothing to say */}
+      <td className="px-4 py-3">
+        {failed ? (
+          <button
+            type="button"
+            onClick={handleRetry}
+            disabled={retrying || !onRetry}
+            className="focus-ring inline-flex items-center gap-1.5 rounded-control border border-border px-2 py-1 text-meta text-text-secondary hover:bg-surface-2 disabled:opacity-50"
+          >
+            <RefreshCw size={13} strokeWidth={1.75} className={retrying ? 'animate-spin' : ''} aria-hidden />
+            {retrying ? 'Retrying…' : 'Retry'}
+          </button>
+        ) : lead.needsReview ? (
+          <span className="inline-flex items-center gap-1.5 text-meta text-warm">
+            <AlertTriangle size={13} strokeWidth={1.75} aria-hidden />
+            Needs review
+          </span>
+        ) : (
+          <span className="sr-only">No action needed</span>
+        )}
       </td>
     </tr>
   );
@@ -137,45 +212,44 @@ export function LeadTableHeader({
   sortDir: SortDir;
   onSort: (key: SortKey) => void;
 }) {
-  function SortTh({
-    k,
-    children,
-  }: {
-    k: SortKey;
-    children: React.ReactNode;
-  }) {
+  function SortTh({ k, children, className }: { k: SortKey; children: React.ReactNode; className?: string }) {
     const active = sortKey === k;
     return (
       <th
         scope="col"
-        className="px-4 py-3 text-label uppercase text-text-muted text-left cursor-pointer select-none hover:text-text transition-colors duration-tap"
-        onClick={() => onSort(k)}
         aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+        className={cn('px-4 py-2.5 text-left', className)}
       >
-        {children}
-        {active && (
-          <span className="ml-1 text-accent">{sortDir === 'asc' ? '↑' : '↓'}</span>
-        )}
+        <button
+          type="button"
+          onClick={() => onSort(k)}
+          className="focus-ring inline-flex items-center gap-1 text-meta font-medium text-text-secondary hover:text-text"
+        >
+          {children}
+          <span aria-hidden className={cn('text-accent', active ? 'opacity-100' : 'opacity-0')}>
+            {sortDir === 'asc' ? '↑' : '↓'}
+          </span>
+        </button>
       </th>
     );
   }
 
   return (
-    <thead className="border-b border-border">
-      <tr>
-        <SortTh k="fullName">Name</SortTh>
-        <th scope="col" className="px-4 py-3 text-label uppercase text-text-muted text-left">
-          Company
-        </th>
-        <th scope="col" className="px-4 py-3 text-label uppercase text-text-muted text-left">
+    <thead className="sticky top-14 z-10 bg-surface-2">
+      <tr className="border-b border-border-strong">
+        <SortTh k="leadScore" className="w-[15%]">Priority</SortTh>
+        <SortTh k="fullName" className="w-[20%]">Person</SortTh>
+        <th scope="col" className="w-[20%] px-4 py-2.5 text-left text-meta font-medium text-text-secondary">
           What they want
         </th>
-        <th scope="col" className="px-4 py-3 text-label uppercase text-text-muted text-left">
-          Temp
+        <th scope="col" className="w-[20%] px-4 py-2.5 text-left text-meta font-medium text-text-secondary">
+          Next action
         </th>
-        <SortTh k="leadScore">Score</SortTh>
-        <SortTh k="stage">Stage</SortTh>
-        <SortTh k="capturedAt">Captured</SortTh>
+        <SortTh k="stage" className="w-[10%]">Stage</SortTh>
+        <SortTh k="capturedAt" className="w-[9%]">Captured</SortTh>
+        <th scope="col" className="w-[6%] px-4 py-2.5 text-left text-meta font-medium text-text-secondary">
+          State
+        </th>
       </tr>
     </thead>
   );

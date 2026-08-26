@@ -49,6 +49,38 @@ because every output carries a robot/sparkle badge.
 6. **One strong accent.** Status colors remain semantic; they do not become brand
    decoration.
 
+## Shipped foundation (slice A1, 2026-08-26)
+
+The direction below is now implemented. `src/app/globals.css` and `tailwind.config.ts`
+are the canonical values; this section records what was chosen and what is deliberately
+still outstanding.
+
+| Layer | Shipped |
+|---|---|
+| Canvas / surfaces | warm off-white `#F7F6F3`, white panels, sunken `#F1F0EC`, pressed `#E9E7E2` |
+| Rules | two weights: hairline `--border`, region rule `--border-strong` |
+| Ink | `--text` warm near-black, `--text-secondary` for prose, `--text-muted` at 5.4:1 |
+| Accent | one deep cobalt `rgb(27 74 196)`, 7.3:1 on white, legible as text |
+| Status | hot/warm/cold/success/danger/info, all ≥ 4.5:1, always paired with text or icon |
+| Type | `display` 22, `card-title` 16, `section` 15, `body` 15, `body-sm` 14, `meta` 13, `overline` 11 |
+| Radius | container 10, control 8, Collect Mode camera 24 |
+| Elevation | `shadow-card` is a 1px ring; `shadow-lift` for hover; `shadow-pop` for overlays only |
+| Motion | `pop` 120ms, `tap` 150ms, `screen` 250ms; reduced-motion honoured |
+| Focus | one `.focus-ring` utility, `:focus-visible` outline, 2px accent, 2px offset |
+| Theme | single reviewed light theme; automatic dark mode removed (ADR-005) |
+
+Deliberately unfinished, in priority order:
+
+1. `title` (28px) and `label` (13px, uppercase-tracked) are unchanged and still carry
+   their legacy call sites — including Collect Mode and sign-in. Desk Mode surfaces use
+   `display`/`section`/`meta`/`overline`; the remaining legacy sites migrate with the
+   screens that own them, not in a sweep.
+2. Uppercase micro-labels survive on the lead workspace, review, Ask, day report, team
+   and settings screens. Slice A3 and the follow-up slices remove them.
+3. Collect Mode received exactly one consequence of the retune: its controls moved from
+   12px to 8px radius, because they use the shared `rounded-control` token. Sizes,
+   positions, copy and contrast are untouched, and its source has no diff.
+
 ## Visual foundation
 
 ### Color
