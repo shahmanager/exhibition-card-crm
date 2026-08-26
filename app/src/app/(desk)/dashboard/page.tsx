@@ -5,9 +5,9 @@
  * (no spinner, no blank screen — SPEC_DESIGN). The client component DashboardClient
  * then takes over and polls for updates every 15 seconds.
  *
- * Graceful degradation: if the API is unreachable (WP1 not yet deployed), the page
+ * Graceful degradation: if the database/API is unreachable, the page
  * renders the empty state rather than crashing. This is the correct behaviour per
- * AGENT_RULES rule 6.
+ * docs/DECISIONS.md D5.
  */
 
 import type { Metadata } from 'next';
@@ -43,7 +43,7 @@ async function fetchInitialData(): Promise<{
 
     return { leads, stats };
   } catch {
-    // WP1 not deployed, database unavailable, etc.
+    // Database/API unavailable: preserve a renderable empty state.
     return { leads: [], stats: null };
   }
 }

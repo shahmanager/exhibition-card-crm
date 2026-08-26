@@ -5,7 +5,7 @@
  *
  * Shows: card photo (if present), the note, honest "Couldn't read this card" message,
  * a Retry button, and the real error text — because this is Desk Mode and the manager
- * is allowed to see it (AGENT_RULES rule 4).
+ * is allowed to see it; Collect Mode receives recovery language instead.
  *
  * Does NOT show placeholder data. Does NOT mask the error with a generic message.
  */
@@ -24,7 +24,7 @@ export function LeadFailedCard({
   style,
 }: {
   lead: LeadSummary & { processingError?: string | null };
-  /** Full error text to surface (rule 4). */
+  /** Full error text to surface to a manager. */
   error?: string | null;
   onRetry?: () => void;
   style?: React.CSSProperties;
@@ -71,7 +71,7 @@ export function LeadFailedCard({
           Captured by {lead.capturedByName} · {relativeTime(lead.capturedAt)}
         </p>
 
-        {/* Real error text — visible to manager only, per rule 4 */}
+        {/* Real error text — visible to manager only. */}
         {error && (
           <details className="mt-2">
             <summary className="text-label text-text-muted cursor-pointer select-none">

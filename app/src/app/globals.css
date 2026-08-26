@@ -1,15 +1,12 @@
 /**
  * CardDesk design tokens.
  *
- * FROZEN (docs/AGENT_RULES.md rule 2). These are the values in docs/SPEC_DESIGN.md.
- * Four agents build screens independently; this file is the only reason the result
- * looks like one product. Consume the tokens via Tailwind classes — never hardcode a
- * hex, never add a fifth font size, never introduce a second accent colour.
+ * Canonical tokens. See docs/SPEC_DESIGN.md before changing this system.
+ * Agents build screens across sessions; shared tokens keep the result coherent.
+ * Consume them through Tailwind and avoid one-off hex, size, radius, or shadow values.
  *
- * Dark mode is `prefers-color-scheme` only. There is deliberately no toggle in v1:
- * a toggle needs persistence, a control in the header, and a decision about what
- * Collect Mode does with it — none of which earn their place before a client has
- * used the product.
+ * Current dark mode follows `prefers-color-scheme`. Any redesign must review both
+ * themes explicitly or make one documented theme decision; see SPEC_DESIGN.
  */
 
 @tailwind base;

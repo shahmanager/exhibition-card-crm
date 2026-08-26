@@ -63,7 +63,7 @@ function LoginForm() {
 
       if (!res.ok) {
         // Show what the server actually said. A generic "sign-in failed" here is the
-        // bug this project has already paid for — see docs/AGENT_RULES.md rule 4.
+        // bug this project has already paid for — see docs/LEARNING_LOG.md.
         setError(data?.message ?? `Sign-in failed (${res.status}).`);
         return;
       }

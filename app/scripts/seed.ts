@@ -1,11 +1,11 @@
 /**
  * Seed script. `npm run db:seed [-- --leads 60]`
  *
- * Owns: a working demo org so every other work package has something to build against
- * on day one. WP4 in particular cannot lay out a dashboard against an empty table —
+ * Owns: a working demo org so every feature has something to build against on day one.
+ * Dashboard layouts must be exercised beyond a tiny three-row list —
  * a list looks fine at 3 rows and falls apart at 200.
  *
- * Deliberately seeds the four states that break UI code (docs/AGENT_RULES.md rule 6):
+ * Deliberately seeds the four states that commonly break UI code:
  *   DONE     — fully extracted, the happy path
  *   PENDING  — photo exists, every extracted field null. The first ~10 seconds of
  *              every real lead's life, and the state most likely to crash a card
@@ -16,9 +16,9 @@
  * Idempotent: re-running wipes and rebuilds the demo org only. It never touches other
  * orgs, so it is safe to run against a database that has real data in it.
  *
- * PASSWORD/PIN HASH FORMAT — WP1 must verify against exactly this:
+ * PASSWORD/PIN HASH FORMAT — auth must verify against exactly this:
  *   scrypt$<saltHex>$<hashHex>   with N=16384, r=8, p=1, keylen=64
- * Node's built-in scrypt, no bcrypt dependency. If WP1 changes the format, the seeded
+ * Node's built-in scrypt, no bcrypt dependency. If auth changes the format, the seeded
  * accounts stop working and the first symptom is a login that looks broken for no
  * reason — so the format lives here, in a comment, on purpose.
  */
@@ -64,8 +64,8 @@ const FIRST = ['Ramesh', 'Priya', 'Anil', 'Sunita', 'Vikram', 'Meera', 'Sanjay',
 const LAST = ['Shah', 'Patel', 'Deshmukh', 'Iyer', 'Rathi', 'Bhosale', 'Kulkarni', 'Joshi'];
 const TITLES = ['Proprietor', 'Purchase Manager', 'Plant Head', 'Director', 'Works Manager'];
 
-/** Real-sounding conversation notes. The point of the variety is that WP5's
- *  Ask-Your-Leads must distinguish genuine buying intent from polite interest. */
+/** Real-sounding conversation notes. The variety ensures Ask and sales-intent logic
+ *  distinguish genuine buying intent from polite interest. */
 const NOTES = [
   ['Wants 200 units before Diwali, asked for a quote by Friday', 'HOT', 88],
   ['Their existing line breaks down every monsoon, asked if we do AMC', 'HOT', 82],
@@ -231,7 +231,7 @@ async function main() {
       leadId: l.id,
       kind: 'CARD_IMAGE' as const,
       // Placeholder key. No object exists behind it — signed-URL generation will fail
-      // for seeded leads, which is correct: WP4 must render a broken-image state too.
+      // for seeded leads, which is correct: Desk Mode must render missing media too.
       storageKey: `${org.id}/${l.id}/seed-card.jpg`,
       mimeType: 'image/jpeg',
       bytes: 480_000,

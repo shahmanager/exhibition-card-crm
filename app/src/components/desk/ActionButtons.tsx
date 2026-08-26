@@ -84,7 +84,7 @@ export function ActionButtons({ lead }: { lead: Lead }) {
     downloadVcf(vcf, filename);
   }
 
-  // Draft follow-up — POST to WP3's endpoint, display text only
+  // Draft follow-up — server returns editable text only; nothing sends automatically.
   async function handleDraftFollowup() {
     setDrafting(true);
     setDraftError(null);

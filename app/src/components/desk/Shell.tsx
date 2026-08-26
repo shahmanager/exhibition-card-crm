@@ -3,11 +3,10 @@
 /**
  * Desk Mode shell — sidebar on ≥768px, top bar below that.
  *
- * Owns the navigation that every Desk Mode page lives inside. WP5 will fill the
- * /ask and /review pages but this component controls whether those nav items appear.
+ * Owns navigation and the frame used by every Desk Mode page.
  *
- * Max content width 1200px centred (SPEC_DESIGN). Full dark mode via
- * prefers-color-scheme — no toggle in v1 (globals.css).
+ * Current content width is 1200px and dark mode follows prefers-color-scheme.
+ * SPEC_DESIGN defines the staged premium-CRM redesign direction.
  */
 
 import Link from 'next/link';

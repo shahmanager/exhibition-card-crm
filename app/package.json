@@ -2,7 +2,7 @@
   "name": "carddesk",
   "version": "0.1.0",
   "private": true,
-  "//": "Dependency list is frozen (docs/AGENT_RULES.md rule 10). Adding one requires a stated reason in your handoff report. Prefer the platform: the browser already has a camera, a microphone, IndexedDB and a service worker.",
+  "//": "Dependency list is frozen (AGENTS.md rule 8). Adding one requires a stated reason in the project log. Prefer browser/platform primitives first.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

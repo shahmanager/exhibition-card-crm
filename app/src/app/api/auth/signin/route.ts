@@ -29,7 +29,7 @@
  * Failure modes:
  *   - missing name or password            → 400 "Enter your name and password."
  *   - wrong password                      → 400 "Incorrect password." (never "session
- *                                            expired" — see AGENT_RULES rule 4)
+ *                                            expired" — see docs/LEARNING_LOG.md)
  *   - too many attempts                   → 400 with the wait time in plain words
  *   - database unreachable                → 500 from the handler wrapper
  */

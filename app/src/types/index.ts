@@ -3,7 +3,7 @@
  *
  * This file is the boundary between every work package. It is FROZEN: workers import
  * from it and must not edit it. A missing field is a BLOCKED.md entry for the
- * integrator, not a local change — see docs/AGENT_RULES.md rule 2.
+ * integrator, not a local change — see AGENTS.md “Implementation boundaries”.
  *
  * Design note: almost every extracted field is nullable. A lead is created the instant
  * the phone hands it over, before any model has seen it (docs/DECISIONS.md D5), so
@@ -157,7 +157,7 @@ export interface Lead {
   insight: ConversationInsight | null;
 
   processingStatus: ProcessingStatus;
-  /** Full upstream error text. Surfaced in Desk Mode, never in Collect Mode (rule 4). */
+  /** Full upstream error text. Surfaced to managers, never to hall-facing Collect Mode. */
   processingError: string | null;
   processedAt: string | null;
 

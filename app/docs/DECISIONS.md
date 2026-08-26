@@ -1,0 +1,29 @@
+# Decision register
+
+This compact register preserves identifiers referenced in source comments. Detailed,
+expensive-to-reverse decisions use immutable ADRs in `docs/decisions/`.
+
+| ID | Decision | Reason |
+|---|---|---|
+| D1 | Separate Collect Mode and Desk Mode | hall capture and manager CRM have incompatible density/interaction needs |
+| D2 | Deploy current product on Cloudflare Worker | low operations burden, global HTTPS, free-tier fit for exhibition bursts |
+| D3 | D1 stores structured CRM; KV stores private media | avoids binary rows while keeping server-owned media access |
+| D4 | Outbound is approval-first | prevent hallucinated/incorrect client communication and duplicate sends |
+| D5 | Persist lead before AI; render null/partial states | capture must survive model failure and model latency |
+| D6 | Device UUIDv4 is capture idempotency key | offline retries must not duplicate CRM records |
+| D7 | Stable model ids come from environment with validated fallback | quota/model changes should not require code edits or silently use unknown models |
+| D8 | Server session owns org/role; active event selected server-side | prevent tenant/event spoofing and keep collectors fast |
+| D9 | Raw photo/audio/verbatim notes are immutable evidence | derived AI output must remain auditable and reprocessable |
+| D10 | Commercial intent class is separate from HOT/WARM/COLD priority | commitment and urgency answer different sales questions |
+| D11 | Media has no automatic TTL at present | client needs original evidence; deletion is explicit until retention policy is agreed |
+| D12 | Provider integrations use vendor-neutral core + adapters | ship only relevant Vantage modules without coupling CRM to one vendor |
+
+## ADR index
+
+- [ADR-001: Cloudflare Worker, D1, and private KV media](decisions/ADR-001-cloudflare-runtime.md)
+- [ADR-002: Offline-first idempotent capture](decisions/ADR-002-offline-capture.md)
+- [ADR-003: Evidence-first AI and sales-intent taxonomy](decisions/ADR-003-evidence-first-ai.md)
+- [ADR-004: Approval-gated outbound and connector boundary](decisions/ADR-004-approval-gated-outbound.md)
+
+When a decision changes, add a new ADR that supersedes the old one. Do not delete old
+reasoning.

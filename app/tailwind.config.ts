@@ -1,7 +1,6 @@
 /**
- * FROZEN (docs/AGENT_RULES.md rule 2). Maps the CSS variables in globals.css onto
- * Tailwind. Adding a colour or a font size here defeats the purpose of having a design
- * spec — if you need one, that is a handoff/BLOCKED.md entry.
+ * Maps the CSS variables in globals.css onto Tailwind. Change tokens only as one
+ * coordinated design-system slice documented in docs/SPEC_DESIGN.md.
  *
  * The `<alpha-value>` form is what lets `bg-hot/12` work, which is how every
  * temperature pill is built (SPEC_DESIGN: 12% tinted background, full-opacity text).
@@ -31,7 +30,7 @@ export default {
         success: rgb('--success'),
         danger: rgb('--danger'),
       },
-      // Exactly four. SPEC_DESIGN allows no others.
+      // Current compact type scale; redesign it coherently rather than ad hoc per screen.
       fontSize: {
         title: ['28px', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '600' }],
         'card-title': ['17px', { lineHeight: '1.4', fontWeight: '600' }],

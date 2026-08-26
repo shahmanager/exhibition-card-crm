@@ -9,7 +9,7 @@
  * different thing for each. A handler that returns a bare 500 with "Something went
  * wrong" forces the UI to guess, and guessing is how a login screen ends up saying
  * "session expired" when the password was simply wrong — the exact bug this project
- * has already paid for (docs/AGENT_RULES.md rule 4).
+ * has already paid for (see docs/LEARNING_LOG.md).
  *
  * Collect Mode simplifies these messages for the worker. It does that at the point of
  * display, never here, and never in the log.

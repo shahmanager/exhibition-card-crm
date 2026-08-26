@@ -3,7 +3,7 @@
 /**
  * Lead card — default card view row in the dashboard list.
  *
- * Null-guards every field (AGENT_RULES rule 6). A lead in its first 10 seconds will
+ * Null-guards every field (docs/DECISIONS.md D5). A lead in its first 10 seconds will
  * have a photo, a status, a captured time, and nothing else — every other field is null.
  *
  * Stagger animation: `style.animationDelay` is set by the parent to 30ms × index,

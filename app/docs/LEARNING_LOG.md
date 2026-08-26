@@ -1,0 +1,84 @@
+# Learning log
+
+Append reusable lessons from mistakes, escaped bugs, false assumptions, or surprising
+platform behavior. Never delete history. Redact client data and secrets.
+
+## L-001 — Browser/Node success does not prove Cloudflare Worker compatibility
+
+- Mistake: CommonJS `require()` remained in ESM Worker paths. Errors were swallowed,
+  so leads reached DONE with null extraction instead of obvious failure.
+- Root cause: tests passed without executing the bundled Worker path; error handling
+  converted a runtime crash into apparently empty AI output.
+- Rule: no CommonJS `require()` in Worker code; run OpenNext build and exercise core
+  Worker paths. Never swallow an error that changes DONE/FAILED truth.
+- Regression: `tests/worker-boundaries.test.ts` and pipeline reliability tests.
+
+## L-002 — Presence of a cookie is not authentication
+
+- Mistake: stale session cookie could render a working capture screen while every API
+  call returned 401, misleading collector that data was merely waiting to sync.
+- Root cause: middleware/UI checked cookie existence, not a valid server session.
+- Rule: protected pages and APIs use authoritative session validation; capture must
+  distinguish unauthenticated from offline/queued.
+- Regression: middleware/auth/login tests and server guards.
+
+## L-003 — Serverless storage visibility cannot be assumed immediately
+
+- Mistake: AI processing read KV immediately after upload and could permanently finish
+  without the card image when first read returned null.
+- Root cause: request lifecycle and storage visibility assumptions were stronger than
+  platform behavior.
+- Rule: bounded read-after-write retry and explicit failure/review; never treat a null
+  first read as “model found nothing.”
+- Regression: `tests/storage-reliability.test.ts`.
+
+## L-004 — Network “online” is not the same as responsive
+
+- Mistake: save awaited queue drain without timeout. A stalled hall network froze
+  Collect Mode on “sending,” blocking next visitor.
+- Root cause: only offline/rejected fetch was considered; hung fetch was not.
+- Rule: local enqueue first, bounded abortable drain, return operator control promptly.
+- Regression: `tests/capture-reliability.test.ts`.
+
+## L-005 — Shared batch context can corrupt every record
+
+- Mistake: one voice note could be attached to multiple selected cards, assigning one
+  visitor’s conversation to several companies.
+- Root cause: batch UI reused shared state without proving one-to-one ownership.
+- Rule: batch photo capture disables voice; per-lead evidence needs explicit mapping.
+- Regression: batch/capture reliability tests.
+
+## L-006 — Concurrency can consume free-tier quota and duplicate side effects
+
+- Mistake: save, interval, online, and focus triggers could drain IndexedDB concurrently,
+  duplicating KV writes and API work.
+- Root cause: independent recovery triggers had no shared in-flight mutex.
+- Rule: all triggers join one active drain promise; idempotency remains required because
+  mutex is device-local.
+- Regression: queue source contract in capture reliability tests.
+
+## L-007 — Security headers need real-browser compatibility proof
+
+- Mistake: first CSP hardening blocked the application’s Google font resources.
+- Root cause: policy was written from intended origins without inspecting actual browser
+  requests.
+- Rule: use narrow allowlists, then inspect console/network in a real browser after CSP
+  changes. Do not loosen to `*` to hide mistakes.
+- Regression: security header test plus automated Edge workflow.
+
+## L-008 — Passing tests can miss the product’s core feature
+
+- Mistake: an earlier suite passed while no test executed image upload → storage → AI →
+  CRM persistence.
+- Root cause: tests favored helpers/static contracts over a critical vertical flow.
+- Rule: maintain unit/static tests, but release requires at least one vertical browser or
+  integration proof for login, capture, persistence, processing, and CRM display.
+- Prevention: release gate in `AGENTS.md`; browser test evidence in project log.
+
+## L-009 — Documentation can become a data-loss bug
+
+- Mistake: deployment guide still claimed seven-day media expiry after code removed TTL.
+- Root cause: behavior changed without updating operations documentation.
+- Rule: code/config changes update relevant docs in same commit; retention always gets an
+  ADR/status update.
+- Prevention: documentation contract and stale-string scans.

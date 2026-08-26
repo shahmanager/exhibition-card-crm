@@ -2,7 +2,7 @@
  * Desk Mode route group layout.
  *
  * Guards manager access. The security boundary is `requireManager` in every API handler
- * (AGENT_RULES rule — deny by default). This redirect is a convenience so collectors
+ * (AGENTS.md security rule — deny by default). This redirect is a convenience so collectors
  * who type /dashboard are sent to /capture rather than seeing a blank/errored page.
  *
  * Uses a client component (DeskShell) for the sidebar/topbar nav since it needs

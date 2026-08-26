@@ -262,7 +262,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
           {lead.noteTranscript && (
             <p className="text-body text-text-muted">{lead.noteTranscript}</p>
           )}
-          {/* Full error text — manager is allowed to see it (rule 4) */}
+          {/* Full error text — manager is allowed to see it. */}
           {lead.processingError && (
             <details>
               <summary className="text-label text-text-muted cursor-pointer select-none">

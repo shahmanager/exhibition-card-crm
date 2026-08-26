@@ -2,7 +2,7 @@
  * Desk Mode formatting utilities.
  *
  * Every function here is null-safe by design — a lead can exist with almost every
- * field null (docs/DECISIONS.md D5, AGENT_RULES rule 6). The fallback strings are
+ * field null (docs/DECISIONS.md D5). The fallback strings are
  * chosen to be honest about missing data without alarming a manager scanning a list.
  */
 

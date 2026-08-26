@@ -6,12 +6,9 @@
  * (docs/DECISIONS.md D8). If someone cannot sign in, fix their account — never widen
  * the guard.
  *
- * Seam with WP1: this file is WP0's and is frozen for workers. It delegates to
- * `@/lib/auth/session`, which WP1 owns and implements. WP1 must export exactly:
+ * Delegates session resolution to `@/lib/auth/session`, which exports:
  *
  *     export async function getSession(): Promise<SessionContext | null>
- *
- * WP1 does not need to edit this file to do that.
  *
  * Failure modes:
  *   - no session cookie, or an expired/unknown token → throws UNAUTHENTICATED (401)
@@ -30,17 +27,15 @@ export interface SessionContext {
 }
 
 /**
- * Resolved lazily so WP0 and WP1 can land independently: until WP1 ships
- * `src/lib/auth/session.ts`, every guarded route returns a clean 401 instead of
- * failing to build. That is the correct behaviour for a server with no auth layer —
- * it refuses everyone.
+ * Resolved lazily so an auth module/runtime failure produces a clean deny-by-default
+ * response instead of widening access.
  */
 async function loadSession(): Promise<SessionContext | null> {
   try {
     const mod = await import('@/lib/auth/session');
     return await mod.getSession();
   } catch {
-    console.warn('[guard] auth layer not present yet (WP1); denying all requests');
+    console.warn('[guard] auth session resolution failed; denying all requests');
     return null;
   }
 }

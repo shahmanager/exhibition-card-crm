@@ -66,7 +66,7 @@ export async function createSession(user: typeof users.$inferSelect): Promise<st
  * `Secure` is set in production and omitted in development.
  *
  * Not a relaxation of the security posture — it is what makes the product testable.
- * WP2's definition of done requires capturing on a real phone, which reaches the dev
+ * Real-phone testing reaches the dev
  * server over `http://192.168.x.x:3000`. Browsers silently discard a `Secure` cookie on
  * a plain-HTTP non-localhost origin, so login would appear to succeed and then every
  * subsequent request would 401, with nothing in any log explaining why. That is exactly

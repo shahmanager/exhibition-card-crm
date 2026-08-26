@@ -16,8 +16,7 @@ export default async function Home() {
     const mod = await import('@/lib/auth/session');
     session = await mod.getSession();
   } catch {
-    // WP1 has not landed yet. Everyone goes to login, which is the correct default for
-    // a server with no auth layer: it lets nobody in.
+    // Auth import/runtime failure denies access and routes to login.
   }
 
   if (!session) redirect('/login');
