@@ -10,7 +10,8 @@ export const MAX_ATTEMPTS = 5;
 const attempts = new Map<string, { count: number; firstAt: number }>();
 
 export function requestIp(request: Request): string {
-  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+  return request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     request.headers.get('x-real-ip') || 'unknown';
 }
 

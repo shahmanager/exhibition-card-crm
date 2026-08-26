@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { requestIp } from '../src/app/api/auth/helpers';
+
+test('authentication trusts Cloudflare client IP before spoofable forwarding headers', () => {
+  const request = new Request('https://carddesk.test/login', {
+    headers: { 'cf-connecting-ip': '203.0.113.10', 'x-forwarded-for': '198.51.100.5' },
+  });
+  assert.equal(requestIp(request), '203.0.113.10');
+});
 
 test('browser responses receive compatibility-safe security headers', async () => {
   const config = await readFile(new URL('../next.config.ts', import.meta.url), 'utf8');
@@ -40,6 +48,7 @@ test('lead creation accepts only its organisation-owned signed media keys', asyn
   assert.match(route, /session\.orgId/);
   assert.match(route, /clientLeadId/);
   assert.match(route, /storageKey.*does not match/i);
+  assert.match(route, /assets\.length === 0/);
 });
 
 test('AI processing never fetches user-supplied absolute URLs', async () => {
@@ -55,4 +64,3 @@ test('stored photos retain no automatic expiration', async () => {
   assert.doesNotMatch(storage, /expirationTtl/);
   assert.match(storage, /media\(\)\.put/);
 });
-

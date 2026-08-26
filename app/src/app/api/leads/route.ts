@@ -23,7 +23,7 @@ export const POST = handle(async (req) => {
     throw new ApiFailure('RATE_LIMITED', 'Capture is unusually busy. Saved items will retry shortly.');
   }
   const body = await req.json().catch(() => null);
-  if (!body || typeof body.clientLeadId !== 'string' || typeof body.capturedAt !== 'string' || !Array.isArray(body.assets)) {
+  if (!body || typeof body.clientLeadId !== 'string' || typeof body.capturedAt !== 'string' || !Array.isArray(body.assets) || body.assets.length === 0 || body.assets.length > 2) {
     throw new ApiFailure('INVALID_INPUT', 'clientLeadId, capturedAt and assets are required.');
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.clientLeadId) || Number.isNaN(Date.parse(body.capturedAt))) {
