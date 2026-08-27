@@ -89,6 +89,9 @@ AI schema and TypeScript types must evolve together. Update `SPEC_AI_PIPELINE.md
 | `lib/desk/initial-leads.ts` | server-side first paint, reads D1 directly (never self-fetches) |
 | `lib/leads/brief.ts` | deterministic day brief: sentences, exclusive groups, monograms |
 | `lib/time/india-day.ts` | the IST day boundary every server route must use for "today" |
+| `lib/products/catalog.ts` | the client's TIJ printer/cartridge catalogue, aliases and compatibility map |
+| `lib/products/match.ts` | free text → catalogue items, deterministically; guards bare part numbers |
+| `components/desk/ProductReadout.tsx` | shows what was recognised, what was not, and what else fits |
 | `lib/leads/queries.ts` | tenant-scoped list/detail query and signed media URLs |
 | `lib/format.ts` | safe display and contact-link formatting |
 | `src/app/globals.css` | design tokens and global behavior |

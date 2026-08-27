@@ -33,6 +33,7 @@ import { ActionButtons } from '@/components/desk/ActionButtons';
 import { displayName, absoluteTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { SalesIntentPill } from '@/components/ui/sales-intent-pill';
+import { ProductReadout } from '@/components/desk/ProductReadout';
 import { FigureText } from '@/components/ui/figure';
 import { score } from '@/lib/number';
 
@@ -310,11 +311,19 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
               </div>
 
               {productsWanted.length > 0 && (
-                <div>
-                  <p className="text-meta font-medium text-accent">Products / needs</p>
-                  <ul className="mt-1 list-disc space-y-1 pl-5 text-card-title text-text">
-                    {productsWanted.map((product) => <li key={product}>{product}</li>)}
-                  </ul>
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-meta text-text-muted">Products / needs, as captured</p>
+                    <ul className="mt-1 list-disc space-y-1 pl-5 text-card-title text-text">
+                      {productsWanted.map((product) => <li key={product}>{product}</li>)}
+                    </ul>
+                  </div>
+                  {/*
+                    The captured text stays above, verbatim and immutable (I2). The
+                    readout below is a deterministic reading of it against the
+                    catalogue — never a replacement for what was actually said.
+                  */}
+                  <ProductReadout productsWanted={productsWanted} />
                 </div>
               )}
 

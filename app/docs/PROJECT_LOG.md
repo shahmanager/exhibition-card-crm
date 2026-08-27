@@ -3,6 +3,76 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-08-27 — Ledger migration finished; product catalogue and matcher
+
+- Branch: `codex/desk-redesign-foundation`
+- Change: completed the design migration across every remaining desk screen, then built
+  the first piece of the product data spine now that the client's actual catalogue is known.
+
+### Design migration
+
+86 class-level replacements plus targeted content fixes across the lead workspace,
+review, Ask, day report, team, settings and the shared action/timeline/inline-edit
+components. The substantive parts: `shadow-card` (a ring shadow) was being applied
+alongside a real border on the same element, producing a doubled hairline and
+inconsistent corners — verified zero remain; uppercase micro-labels are gone from every
+desk screen, leaving one sanctioned "Manage" group label in the whole product; every page
+title uses the display face; the lead workspace gained the screen's one hero figure (lead
+score at 44px against a 12.5px rationale); and both pills were rebuilt sentence-case with
+order-class intent as the only semantically coloured intent.
+
+### Product catalogue and matcher
+
+`lib/products/catalog.ts` and `lib/products/match.ts`, seeded from bopsolutions.in.
+Resolves free-text product mentions to catalogue items deterministically — a model reads
+the conversation, this decides what the words mean, which is what keeps demand figures
+reproducible with every model offline (I1).
+
+The interesting problem is that this client's cartridges are known by four-digit numbers
+(2580, 2590, 2510, 2531, 1918) that also look like quantities, pin codes, prices and
+phone-number fragments. A bare number therefore matches only when it stands as its own
+token AND the line carries product context — a brand, a chemistry, or a product word.
+`"quote for 2500 units"` and `"office at 2590 sector road"` resolve to nothing, by test.
+
+Also built: a hand-authored compatibility map (printer → cartridges it takes) surfaced as
+"Also fits", excluding anything already requested. Deliberately not "customers like this
+also bought" — at this data volume an association rule is noise while a compatibility
+matrix is a fact.
+
+One bug found by its own test: `RYN-UV` carried `uv curable` as an alias, so "wants UV
+curable ink" resolved to one brand with HIGH confidence — a guess wearing a fact's
+clothes. Brand aliases are now brand words only; generic chemistry falls through to a
+LOW-confidence family read.
+
+`ProductReadout` renders this on the lead workspace under the verbatim captured text,
+which stays immutable above it (I2). Unrecognised lines are shown under "Not in the
+catalogue yet — check before quoting" rather than swallowed: the catalogue is seeded from
+a public website and is incomplete by construction, so "no match" must mean "not
+recognised", never "not wanted".
+
+### Proof
+
+- `npx tsc --noEmit` clean; `npm test` **98/98** (11 new); `npm run build` 22 routes;
+  `npm run cf:build` bundle generated.
+- Browser at 1440 across all six migrated screens: Newsreader headings, 44px hero on the
+  lead workspace, zero doubled hairlines, one uppercase label left, no horizontal scroll.
+- Product readout verified against a seeded BOP fixture: "HP 2590 solvent cartridges" and
+  "Bentsai B10 handheld printer" matched, "Nitrogen purge kit" flagged as unrecognised,
+  HP 2580 and HP 2510 suggested as compatible with the B10 and the 2590 correctly omitted.
+
+- Deployment: **not deployed. Not pushed.**
+- Data: no schema change. The catalogue is a source file, not a table — it becomes one
+  when Tally is connected and the real item master replaces it.
+
+```text
+STATE: design migration complete; product matcher built; not deployed
+CHANGED: 10 desk files restyled, 2 pills rebuilt, lib/products/*, ProductReadout, CLIENT_ANSWERS
+PROOF: 98/98 tests, typecheck, Next + OpenNext builds, browser verification incl. a BOP fixture
+NEXT: reconcile the four platform documents (PLATFORM_REVIEW sections 1-2) — no client input needed
+RISKS: catalogue is website-seeded and incomplete; installed-base table still unbuilt and gates reorder work
+ROLLBACK: git revert — branch unmerged, unpushed
+```
+
 ## 2026-08-27 — Client answered four blocking questions; call ingestion re-planned
 
 - Branch: `codex/desk-redesign-foundation`
