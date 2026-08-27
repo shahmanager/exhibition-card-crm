@@ -77,7 +77,7 @@ export function assessReadiness(input: ReadinessInput): Readiness {
       why: 'Without it, the system cannot tell which cartridge fits which machine, so it cannot suggest anything.',
       done: input.productCount > 0,
       blocking: false,
-      href: '/settings',
+      href: '/settings/import',
       action: 'Upload a price list',
     },
     {
@@ -86,8 +86,8 @@ export function assessReadiness(input: ReadinessInput): Readiness {
       why: 'The CRM has nothing to show until it knows who you sell to.',
       done: input.partyCount > 0,
       blocking: true,
-      href: '/settings',
-      action: 'Connect Tally, or import a list',
+      href: '/settings/import',
+      action: 'Import your customer list',
     },
     {
       id: 'orders',
@@ -95,8 +95,8 @@ export function assessReadiness(input: ReadinessInput): Readiness {
       why: 'Reorder timing is measured from real invoice dates. There is no other honest source for it.',
       done: input.orderCount > 0,
       blocking: true,
-      href: '/settings',
-      action: 'Connect Tally',
+      href: '/settings/import',
+      action: 'Import your invoices',
     },
     {
       id: 'connections',
