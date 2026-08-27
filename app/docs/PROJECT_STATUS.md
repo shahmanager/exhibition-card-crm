@@ -13,19 +13,21 @@ Last verified: 2026-08-26 (Asia/Kolkata)
 | Item | State |
 |---|---|
 | Live URL | `https://carddesk-exhibition.devam-vantage.workers.dev` |
-| Production Git baseline | `main` / `origin/main` at `6ab8b72` when this document was written |
-| Observed production Worker version | `d55f8217-ec87-4477-aaa6-d4d7bed3f5f8` |
+| Deployed runtime source commit | `760e41c` |
+| Active production Worker version | `d0088404-f0e2-47c5-8454-df8212cb40f0` at 100% traffic |
+| Previous rollback Worker version | `d55f8217-ec87-4477-aaa6-d4d7bed3f5f8` |
 | Frozen night release | `codex/night-security-sales-intent` at `2e1b872` |
 | Documentation/handoff branch | `codex/project-docs-handoff`, based on the frozen night release |
-| Production deployment from these branches | **Not deployed** |
-| Remote push from these branches | **Not performed** |
+| Production deployment from these branches | **Deployed 2026-08-26** |
+| Remote push from these branches | **Merged and pushed to `origin/main`** |
+| Desk redesign + platform scope | `codex/desk-redesign-foundation` — **not merged, not pushed, not deployed** |
 
 Always verify Git and Cloudflare state again before deployment; identifiers above are a
 dated handoff, not a permanent guarantee.
 
 ## Goal 1 — Card/photo + voice/written note to CRM
 
-Status: **Implemented; hardening release prepared but not live.**
+Status: **Implemented; hardening release deployed.**
 
 Current capability:
 
@@ -41,7 +43,7 @@ Current capability:
   summary, duplicate detection, review queue, retry, edit, merge, CSV export, delete.
 - Manager CRM dashboard, lead detail, stage, activities, Ask, day report, team state.
 
-Prepared night release adds:
+Production release adds:
 
 - Full-photo inspection for handwritten requirements outside the visiting-card edges.
 - Unified voice/collector/written-photo evidence.
@@ -189,13 +191,15 @@ Preserve Collect Mode reliability and large-target ergonomics.
 
 ## Immediate next sequence
 
-1. At low traffic, user explicitly authorizes merging/deploying the frozen night
-   release. Run preflight and post-deploy smoke checks.
-2. Merge documentation branch after the release branch, without deploying unfinished
-   goals.
-3. Review the `codex/desk-redesign-foundation` dashboard screenshots, then continue with
-   the lead workspace (A3) on the same branch.
-4. Configure real client catalog/outcomes and complete Goal 2 outbox/approval.
-5. Obtain recorder vendor/API artifacts; then design Goal 3 contract and ingestion.
-6. Confirm official WhatsApp integration feasibility before Goal 4 implementation.
-7. Add normalized interaction/product/account data before Goal 5 recommendations.
+1. Manual authenticated acceptance of capture, extraction, voice, CRM and written-note
+   intent on the deployed build. This is the outstanding gate on the live release.
+2. Audit the field team's handsets before designing call ingestion further
+   (`CALL_INGESTION_DRIVE.md` §5) — coverage is a fact to be measured, not assumed.
+3. Reconcile the four platform documents against `PLATFORM_REVIEW.md`. Nothing in them
+   can be implemented until they stop contradicting each other.
+4. Apply the Ledger craft rules to the lead workspace, which is now visibly inconsistent
+   with Today and All leads.
+5. Re-propose retention for proof-grade call audio and get the owner's sign-off.
+6. Normalised party / interaction / product data. Every analytics, call, WhatsApp and
+   inventory feature is blocked on it, and it is a migration against a live database.
+7. Then Goal 2 outbox/approval with real client catalogue and outcomes.

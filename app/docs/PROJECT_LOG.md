@@ -333,6 +333,31 @@ RISKS: no visual review yet; legacy uppercase labels remain on six screens; API 
        still send no `Cache-Control: no-store` on authenticated JSON (not reproduced as a
        defect, but worth closing before a shared-cache environment)
 ROLLBACK: `git checkout codex/project-docs-handoff` — the branch is unmerged and unpushed
+## 2026-08-26 — Night release deployed
+
+- Runtime source commit: `760e41c`
+- Git: fast-forwarded and pushed `main` from `6ab8b72` to `760e41c` using normal Git.
+- Active Worker: `d0088404-f0e2-47c5-8454-df8212cb40f0` at 100% traffic.
+- Rollback Worker: `d55f8217-ec87-4477-aaa6-d4d7bed3f5f8`.
+- Data: no D1 migration; remote migration check reported none pending; no secrets rotated;
+  no production records mutated during deployment/smoke.
+- Preflight: required Cloudflare secret names present; full tests/typecheck passed;
+  production dependency audit zero vulnerabilities; OpenNext/Wrangler dry-run passed with
+  D1, KV, assets, three rate limiters, and both Gemini model variables.
+- Deploy: first build attempt stopped before upload when another task switched the shared
+  checkout and removed build artifacts. Deployment reran from a dedicated worktree pinned
+  to `760e41c` and succeeded.
+- Live smoke: `/login` 200 with CSP/HSTS/frame denial; `/dashboard` and `/capture` 307 to
+  login while anonymous; `/api/auth/me` 401 with security headers; active deployment
+  confirmed through Wrangler.
+- Manual authenticated capture/extraction acceptance remains with the user.
+
+```text
+STATE: deployed and anonymously smoke-verified
+CHANGED: written-photo/voice sales intent, prominent CRM needs, soft security hardening
+PROOF: release gates + Cloudflare version at 100% + live HTTP/auth-boundary smoke
+NEXT: user tests authenticated card+handwriting+voice flow; monitor Worker/model errors
+RISKS: OCR is probabilistic; existing leads need explicit reprocessing; rollback is code-only
 ```
 
 ## 2026-08-26 — Agent context and Opus 5 handoff

@@ -3,6 +3,18 @@
 Append reusable lessons from mistakes, escaped bugs, false assumptions, or surprising
 platform behavior. Never delete history. Redact client data and secrets.
 
+## L-010 — Deployment builds need an isolated checkout when agents share a repository
+
+- Mistake: a production build ran in the shared checkout while another task switched to
+  a design branch. The switch removed `.open-next`/Next trace artifacts mid-build, causing
+  `ENOENT` before upload.
+- Root cause: branch state and generated build directories are workspace-global even when
+  conversations/tasks are logically separate.
+- Rule: run production build/deploy from a dedicated Git worktree pinned to the pushed
+  release commit. Other agents may continue safely in their own checkout/worktree.
+- Recovery proof: isolated worktree at `760e41c` built and deployed Worker
+  `d0088404-f0e2-47c5-8454-df8212cb40f0`; live smoke passed.
+
 ## L-001 — Browser/Node success does not prove Cloudflare Worker compatibility
 
 - Mistake: CommonJS `require()` remained in ESM Worker paths. Errors were swallowed,
