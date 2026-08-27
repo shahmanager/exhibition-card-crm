@@ -5,20 +5,57 @@ open only the documentation and source files relevant to the current task.
 
 ## 1. Product mission and current priority
 
-CardDesk is an internal, multi-tenant exhibition CRM. It captures visiting-card
-photos plus voice or handwritten notes, preserves the original evidence, extracts
-contact and commercial intent, and gives a sales team an actionable CRM record.
+CardDesk is **bespoke operations software for one Mumbai-region industrial SME**
+(₹25–75 Cr turnover). Not a CRM sold to many customers, not a Zoho competitor on
+features, not an accounting system. Its job is to capture what actually happened in the
+business as immutable evidence — a photograph, a spoken sentence, a WhatsApp thread, a
+phone call — resolve that evidence to a customer, a product and a document, reconcile it
+against the accounting system, and then compute, deterministically, the small number of
+things the owner and his staff need to do today.
+
+Exhibition lead capture is the first module, not the product. Read
+[product scope](docs/PRODUCT_SCOPE.md) for what the platform is and is not, and
+[project status](docs/PROJECT_STATUS.md) before assuming any goal is complete.
+
+Being bespoke for one client is the entire advantage: no per-seat meter, no
+configurability surface, no migration path to support. Every feature can be shaped to
+exactly how this business works, and pursuing feature parity with a general CRM destroys
+the only edge the product has.
 
 Current order of work:
 
-1. Keep Goal 1 capture and CRM reliable in production.
-2. Finish approval-gated, client-specific follow-up drafting and sending.
-3. Add call-recorder ingestion.
-4. Add compliant WhatsApp ingestion where technically and contractually possible.
-5. Add evidence-backed demand, follow-up, and inventory intelligence.
-6. Redesign Desk Mode into a tasteful premium CRM without weakening Collect Mode.
+1. Keep exhibition capture and the CRM reliable in production.
+2. Finish the Desk Mode design pass (the lead workspace is the next slice).
+3. Reconcile the four platform documents — they contradict each other and nothing can be
+   implemented from them until that is done. See `docs/PLATFORM_REVIEW.md`.
+4. Normalise the data model: party / interaction / product. Every analytics, call,
+   WhatsApp and inventory feature is blocked on it, and it is a migration against a live
+   client database, so it needs explicit approval.
+5. Finish approval-gated, client-specific follow-up drafting and sending.
+6. Call-recorder and compliant WhatsApp ingestion, in that order.
+7. Evidence-backed demand, reorder, leak and inventory intelligence.
 
-Read [project status](docs/PROJECT_STATUS.md) before assuming any goal is complete.
+## 1a. Platform invariants
+
+These bind every feature. A change that violates one is not acceptable regardless of its
+value, and each is enforced in code rather than by convention.
+
+| # | Invariant |
+|---|---|
+| I1 | **No user-visible number originates from a model.** Every figure is computed by SQL over stored rows and is reproducible with every model offline. A model may explain, prioritise and narrate; it may never be the source of a quantity. |
+| I2 | **Raw evidence is immutable.** Photo, audio, verbatim transcript and original message body are write-once. Extractions live in a separate, versioned, attributable layer. Never hard-delete: archive. |
+| I3 | **Outbound is approval-gated, per message.** A send requires an approval record naming the exact rendered body AND recipient. Draft is not permission. |
+| I4 | **Everyone gets a login.** No licence, seat or user-count abstraction anywhere in the schema. The person holding the information must never be the person who cannot afford access. |
+| I5 | **Every quantity crossing a system boundary carries a unit.** A null unit is never coerced; it goes to a confirmation queue. |
+| I6 | **Every externally-sourced figure carries its source and an `as of` time.** Never render an accounting figure bare. |
+| I7 | **Insufficient data is a typed return value**, not a blank card, a dash, or a zero. It names what is missing and what would fix it. |
+| I8 | **Personal data capture requires a consent artefact and a retention clock that actually deletes.** |
+| I9 | **No mandatory fields on a field-capture surface.** A form that blocks a salesperson is a form they will stop opening. |
+| I10 | **Nothing moves under the cursor.** Arrivals announce; the user chooses when the list changes. Mutations are optimistic with a real undo. |
+
+I1 is the one most easily violated by accident. It was violated in shipped code by the
+Ask screen, which capped its query at 100 rows and let the model state totals — see
+`docs/LEARNING_LOG.md` L-016.
 
 ## 2. Live-system safety
 
@@ -133,6 +170,11 @@ RISKS: unresolved issues and rollback
 - Model output must use a schema, be validated, allow unknown/empty fields, and never
   invent contact details, commitments, prices, or research.
 - Sending remains approval-gated. Draft generation is not authorization to send.
+- A model must never be asked for, or allowed to state, a count, total, percentage or
+  any figure a reader could mistake for a measurement. Compute it and render it outside
+  the narration (I1). Where a model is shown a capped subset, the interface says so.
+- Every business-day boundary comes from `lib/time/india-day.ts`. `setHours`/`getHours`
+  read the runtime's timezone, which is UTC on a Worker and IST nowhere the client is.
 - No new dependency without a documented reason, bundle/runtime impact, security
   check, and proof that platform/browser primitives were insufficient.
 
@@ -160,7 +202,12 @@ production secrets, or unreviewed auth/tenant-boundary changes.
 ## 10. UI and product quality
 
 - Desk Mode must feel like a premium, calm enterprise tool—not a generated AI demo.
-  Follow `docs/SPEC_DESIGN.md`.
+  Follow `docs/SPEC_DESIGN.md`, including its craft rules: exactly one element per screen
+  carries hero weight, the layout breaks its own grid exactly once, motion is asymmetric,
+  table rows hold a fixed rhythm, and numbers use Indian grouping with lakh/crore units.
+- Restraint is not taste. Removing everything loud produces "correct and characterless" —
+  taste is a controlled ratio of quiet to one loud thing, held ruthlessly. This product
+  has already been rebuilt twice for exactly that mistake (L-014).
 - Collect Mode optimizes glare, noise, one-handed operation, large targets, fast next
   visitor, and offline recovery. Do not make it visually dense to match Desk Mode.
 - AI is expressed through useful evidence, confidence, next action, and editable

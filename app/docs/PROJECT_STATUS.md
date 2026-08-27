@@ -1,5 +1,11 @@
 # Project status
 
+> **Scope changed on 2026-08-27.** CardDesk is now specified as bespoke operations
+> software for one Mumbai industrial SME, not an exhibition CRM. See `PRODUCT_SCOPE.md`
+> for what it is and is not, and `PLATFORM_REVIEW.md` before implementing any of it —
+> the four platform documents contradict each other and nothing in them has been built.
+> The goals below still describe the delivered product accurately.
+
 Last verified: 2026-08-26 (Asia/Kolkata)
 
 ## Release state

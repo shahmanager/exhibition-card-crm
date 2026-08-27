@@ -1,3 +1,9 @@
+> **UNRECONCILED DRAFT — read `PLATFORM_REVIEW.md` first.**
+> This document was drafted in parallel with the other three platform documents and has
+> not been reconciled with them. They disagree on Week 1 decisions (`leads.event_id`,
+> the name of the central entity, channel uniqueness, the role vocabulary, and whether
+> Cloudflare Queues is used). Do not implement from this document alone.
+
 # PRODUCT_SCOPE.md — CardDesk as a platform
 
 **Status:** definitive scope. Supersedes `docs/PROJECT_BRIEF.md` §Personas / §Out-of-scope / §Outcome-goals.

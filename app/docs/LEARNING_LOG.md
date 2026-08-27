@@ -182,3 +182,26 @@ platform behavior. Never delete history. Redact client data and secrets.
   — the rule existed and I did not apply it.
 - Regression: the `code()` helper in `tests/number-and-craft.test.ts`; reuse it in any
   new source guard.
+
+## L-016 — A model was stating counts over a silently capped query, in production
+
+- Mistake: `/api/ask` selected matching leads with `.limit(100)` and returned the model's
+  prose verbatim. A manager asking "how many leads from Pune?" over 140 matches got a
+  number the MODEL derived from the 100 rows it happened to be shown — confidently
+  wrong, in prose, with nothing on screen to reveal the cap.
+- Root cause: the cap and the narration were written at different times by different
+  hands, and nobody asked what happens when the two meet. The platform's own first
+  invariant — no user-visible number originates from a model — was asserted in three
+  documents while the shipped product violated it.
+- Found by: an adversarial review that read the drafts against the repository rather than
+  against the drafts' claims about it. No test caught it and no user reported it, because
+  a wrong count reads exactly like a right one.
+- Rule: a model is never asked for and never permitted to state a count, total or
+  percentage. Compute it in SQL, render it outside the narration, and share one WHERE
+  clause between the count and the rows so they cannot describe different sets. Where a
+  model sees a capped subset, the interface says how many of how many.
+- Regression: `tests/number-and-craft.test.ts` — "Ask never lets a model produce a count,
+  and admits when it saw only part of the set".
+- Still open from the same review: a hard-delete endpoint exists while every document
+  asserts "never hard-delete"; `lead_assets` and `lead_activities` carry no `org_id`;
+  `leads_client_id_idx` is globally unique across organisations. See `PLATFORM_REVIEW.md`.

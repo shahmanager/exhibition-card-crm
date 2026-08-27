@@ -9,13 +9,17 @@ task.
 - `PROJECT_STATUS.md` — live/release state and Goals 1–6
 - `OPUS5_HANDOFF.md` — detailed continuation brief and task sequence
 
-## Platform scope (2026-08-27)
+## Platform scope (2026-08-27) — UNRECONCILED
 
-- `PRODUCT_SCOPE.md` — what CardDesk is and is not, personas, module map, goals, feature catalogue
+- `PLATFORM_REVIEW.md` — **read first.** Adversarial review of the four below: their
+  contradictions, the constraints they violate, and the live defects they surfaced
+- `PRODUCT_SCOPE.md` — what CardDesk is and is not, personas, invariants, module map, goals
 - `PLATFORM_ARCHITECTURE.md` — layering, entity model, migration path, connector contracts
+- `SPEC_DESIGN_PLATFORM.md` — design and interaction contract (§2 and Appendix A are stale)
+- `PLATFORM_ROADMAP.md` — phases, prerequisites, and the questions to ask the client
 
-These two supersede the narrower framing in `PROJECT_BRIEF.md`. `SPEC_DESIGN_PLATFORM.md`
-and `PLATFORM_ROADMAP.md` are commissioned and not yet landed.
+These supersede the narrower framing in `PROJECT_BRIEF.md`. They were drafted in parallel
+and disagree with each other on Week 1 decisions. Nothing in them has been implemented.
 
 ## Product and engineering
 

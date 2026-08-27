@@ -3,6 +3,78 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-08-27 — Platform scope landed, reviewed, and one live defect fixed
+
+- Branch: `codex/desk-redesign-foundation` (continues `fdc9d19`)
+- Change: all four platform documents landed plus an adversarial review of them;
+  `AGENTS.md` rewritten for the platform ambition; a live defect the review found in
+  `/api/ask` fixed.
+
+### The documents
+
+`PRODUCT_SCOPE.md`, `PLATFORM_ARCHITECTURE.md`, `SPEC_DESIGN_PLATFORM.md` and
+`PLATFORM_ROADMAP.md` (~300K of specification) are in `docs/` and indexed. They redefine
+CardDesk as bespoke operations software for one Mumbai industrial SME rather than an
+exhibition CRM, and carry 32 open questions for the client.
+
+**They are not implementable as written.** A fifth document, `PLATFORM_REVIEW.md`, is an
+adversarial review that read all four against the repository. It found that they were
+drafted in parallel and never reconciled: three different answers on `leads.event_id`
+(Week 1 work), three names for the central entity, opposite decisions on a channel
+uniqueness index, two role vocabularies, and three positions on Cloudflare Queues. Every
+platform document now carries a banner pointing at the review, and `INDEX.md` labels the
+set UNRECONCILED.
+
+### AGENTS.md
+
+Rewritten section 1 (mission and order of work) and added section 1a: ten platform
+invariants, each enforced in code rather than by convention. Also added the rule that a
+model may never state a count, and that every business-day boundary comes from
+`lib/time/india-day.ts`.
+
+### The defect the review found in shipped code
+
+`/api/ask` selected matching leads with `.limit(100)` and returned the model's prose
+verbatim. A manager asking "how many leads from Pune?" over 140 matches received a
+number the MODEL derived from the 100 rows it was shown — confidently wrong, in prose,
+with nothing on screen to reveal the cap. The platform's own first invariant was asserted
+in three documents while the shipped product violated it.
+
+Fixed: the count is now `count(*)` in SQL, the count query and the row query share one
+`filterConditions` helper so they cannot describe different sets, the model is instructed
+never to tally, `AskResponse` carries `matchedCount` and `shownCount`, and the UI renders
+the SQL count and states "the answer above was written from the N highest-scoring of
+these M leads" whenever the model saw only part of the set. Recorded as L-016.
+
+### Still open from the review, not fixed
+
+- A hard-delete endpoint (`DELETE /api/leads/[id]`) exists while every document asserts
+  "never hard-delete".
+- `lead_assets` and `lead_activities` carry no `org_id`; the tenant rule is unenforceable
+  on 2 of 7 live tables and both are listed as unsafe to alter.
+- `leads_client_id_idx` is globally unique across organisations.
+- `SPEC_DESIGN_PLATFORM.md` §2 and Appendix A describe the pre-craft-pass build; the
+  document carries a STALE banner so nobody redoes finished work.
+
+### Proof
+
+- `npx tsc --noEmit` clean (after clearing a stale `.next`); `npm test` **87/87**;
+  `npm run build` 22 routes; `npm run cf:build` bundle generated.
+- The `/api/ask` defect was verified in source before fixing: `queryRows` ended
+  `.limit(100)` and `answer()` returned `response.text` with no numeral check.
+
+- Deployment: **not deployed. Not pushed.**
+- Data: no schema change, no migration.
+
+```text
+STATE: platform scope landed but UNRECONCILED; one live defect fixed; not deployed
+CHANGED: 5 platform docs, AGENTS.md invariants, /api/ask count integrity
+PROOF: 87/87 tests, typecheck, Next + OpenNext builds, source verification of the defect
+NEXT: reconcile the four documents against PLATFORM_REVIEW sections 1-2 before any implementation
+RISKS: 3 open defects listed above; the party/interaction migration gates Goals 2-5 and is unapproved
+ROLLBACK: `git revert` this commit — branch unmerged, unpushed
+```
+
 ## 2026-08-27 — Craft pass on the Ledger direction, and the platform scope research
 
 - Branch: `codex/desk-redesign-foundation` (continues `9c33aa8`)

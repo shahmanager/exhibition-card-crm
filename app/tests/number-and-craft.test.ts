@@ -136,3 +136,24 @@ test('the page breaks its own container grid exactly once', async () => {
   // the palette is.
   assert.match(code(strip), /-mx-4[^'"`]*border-b border-border-strong/);
 });
+
+test('Ask never lets a model produce a count, and admits when it saw only part of the set', async () => {
+  const [route, types, client] = await Promise.all([
+    source('src/app/api/ask/route.ts'),
+    source('src/types/index.ts'),
+    source('src/app/(desk)/ask/components/AskClient.tsx'),
+  ]);
+
+  // The bug this pins: queryRows capped at 100 and the model's prose was returned
+  // verbatim, so "how many leads from Pune?" over 140 matches produced a number the
+  // model derived from the 100 rows it happened to see.
+  assert.match(code(route), /countMatches/);
+  assert.match(code(route), /count\(\*\)/);
+  assert.match(code(route), /filterConditions/, 'the count and the rows must share one WHERE clause');
+  assert.match(code(route), /NEVER state a count/);
+  assert.match(types, /matchedCount/);
+
+  // The UI shows the SQL count, not a number parsed out of the prose.
+  assert.match(code(client), /result\.matchedCount/);
+  assert.match(code(client), /result\.shownCount < result\.matchedCount/);
+});

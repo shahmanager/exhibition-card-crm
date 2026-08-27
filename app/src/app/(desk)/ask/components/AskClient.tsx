@@ -41,8 +41,24 @@ export function AskClient() {
     {loading && <div className="rounded-card bg-surface p-6 shadow-card animate-pulse text-body text-text-muted">Thinking from the latest saved leads…</div>}
     {error && <div role="alert" className="rounded-card bg-danger/10 p-4 text-body text-danger">{error}</div>}
     {result && !loading && <section className="space-y-6">
-      <div className="rounded-card bg-surface p-6 shadow-card"><p className="whitespace-pre-line text-body leading-relaxed text-text">{result.answer}</p><p className="mt-5 border-t border-border pt-4 text-label text-text-muted">{result.interpretation}</p></div>
-      <div className="flex items-center justify-between"><h2 className="text-card-title text-text">Matching leads <span className="text-text-muted">({matches.length})</span></h2><Button variant="ghost" size="sm" onClick={() => { setResult(null); setMatches([]); }}><Download size={16} /> New question</Button></div>
+      <div className="rounded-card border border-border bg-surface p-6"><p className="whitespace-pre-line text-body leading-relaxed text-text">{result.answer}</p><p className="mt-5 border-t border-border pt-4 text-meta text-text-muted">{result.interpretation}</p></div>
+      {/*
+        The count comes from SQL over the whole match set, never from the prose above.
+        The model only ever sees the first `shownCount` rows, so a total it produced
+        would be wrong exactly when it matters most — on the largest questions.
+      */}
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="text-card-title text-text">
+          Matching leads <span className="tabular text-text-muted">({result.matchedCount})</span>
+        </h2>
+        <Button variant="ghost" size="sm" onClick={() => { setResult(null); setMatches([]); }}><Download size={16} /> New question</Button>
+      </div>
+      {result.shownCount < result.matchedCount && (
+        <p className="text-meta text-text-muted">
+          The answer above was written from the {result.shownCount} highest-scoring of these{' '}
+          {result.matchedCount} leads. Narrow the question to bring the rest into view.
+        </p>
+      )}
       {matches.length ? <div className="grid gap-3">{matches.map((lead, index) => <LeadCard key={lead.id} lead={lead} style={{ animationDelay: `${Math.min(index, 9) * 30}ms` }} />)}</div> : <p className="text-body text-text-muted">No matching cards were returned.</p>}
     </section>}
   </div>;
