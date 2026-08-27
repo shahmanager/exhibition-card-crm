@@ -237,3 +237,49 @@ platform behavior. Never delete history. Redact client data and secrets.
 - Guard: `migrations/0002_commercial_spine.sql` opens with an explicit ADDITIVE ONLY
   statement naming what it does not touch, so the next migration author has the
   distinction in front of them.
+
+## L-018 — A source guard must strip the comment syntax of the language it is reading
+
+- Mistake: the guard asserting that migration 0003 alters nothing failed against a
+  migration that alters nothing. Its header comment explains that the rollback is a
+  `DROP TABLE`, and the helper stripping comments only knew `//` and `/* */`.
+- Root cause: L-015 was fixed for TypeScript and the fix was assumed to be general. It
+  was not — the same guard reading `.sql` needed `--` stripping too.
+- Rule: a comment-stripping helper is per-language. When a guard starts reading a new
+  file type, extend the stripper in the same change, not after it fails.
+- Cheapest signal: the failure itself, on first run, before the code was committed —
+  which is the argument for writing the guard at the same time as the migration rather
+  than afterwards.
+- Guard: `code()` in `tests/platform-setup.test.ts` now strips `--` as well, and its
+  docstring records why.
+
+## L-019 — A test that falls back to a benign fixture asserts nothing
+
+- Mistake: the test proving that a connector marked CONNECTED with no credential must
+  not report as working searched the registry for a connector that was both AVAILABLE
+  and secret-bearing, and fell back to `CATALOGUE` when it found none. `CATALOGUE` needs
+  no secret, so the fallback made the assertion vacuously pass the wrong way: it
+  reported CONNECTED, which was correct for that connector and meaningless for the rule.
+- Root cause: writing a test against whatever the registry happens to contain today.
+  Every shipped connector is currently `PLANNED`, so the case the test existed for was
+  unreachable through the public entry point.
+- Rule: when the production data cannot yet express the case, fabricate the case and
+  test the pure function directly. Never let a `?? fallback` choose the fixture.
+- Cheapest signal: the test failing on its first run with `'CONNECTED' !== 'CONNECTED'`,
+  which read as a broken assertion and was in fact a broken premise.
+- Guard: `resolveStatus` is exported and driven with a synthetic connector, so the case
+  is covered now and stays covered when Tally's sync lands.
+
+## L-020 — A gate that reads the environment must not be prerendered
+
+- Mistake: `/signup` gates itself on `SIGNUP_ACCESS_CODE` and Next marked it `○ (static)`
+  in the build output. That evaluates the gate at BUILD time: a deployment built without
+  the variable would answer 404 for ever, even after the secret was set on the Worker,
+  and one built with it would keep serving the form after the variable was removed.
+- Root cause: a server component that reads `process.env` looks dynamic and is not —
+  Next prerenders anything with no request-time input it can see.
+- Rule: any page whose behaviour depends on a runtime secret or binding declares
+  `export const dynamic = 'force-dynamic'`. Read the ○/ƒ column of the build output; it
+  is the only place this is visible.
+- Cheapest signal: the build log, which stated it plainly and was nearly skimmed past.
+- Guard: a test asserts the directive is present in `src/app/signup/page.tsx`.

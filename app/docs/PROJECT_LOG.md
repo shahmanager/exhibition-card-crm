@@ -561,3 +561,44 @@ RISKS: OCR remains probabilistic; existing leads do not backfill automatically
   configuration boundaries.
 
 This summary is historical context; inspect Git commits/tests for exact implementation.
+
+## 2026-08-27 — Platform layer: signup, connections, setup readiness
+
+The product could serve exactly one organisation, and only after an engineer set
+`DEMO_ORG_NAME` and redeployed. A client could not sign up, and there was nowhere to
+record that they had connected a system of their own. Settings said "coming soon" and
+told them to use the API.
+
+- **Migration 0003** (`connections`, `org_profiles`) — additive only, on the same terms
+  as 0002: no ALTER, no DROP, rollback is DROP TABLE on two tables. No secret is stored;
+  `secret_ref` holds the NAME of an environment variable.
+- **`/signup`** — creates an org and its first manager, gated on `SIGNUP_ACCESS_CODE`.
+  Unset means the route does not exist (404, not 403). Rendered per request so the gate
+  is read at runtime, not baked at build (L-020).
+- **Email sign-in** — a separate branch in `/api/auth/signin` checking the user's own
+  password hash. The booth path is byte-for-byte unchanged; verified by signing in as
+  `devam`, as a collector, and with a wrong booth password after the edit.
+- **`/settings`** — computed setup readiness (never stored, so it cannot go stale) and
+  the connector list, each entry stating what it unlocks and what stays dark until it is
+  connected. Status is resolved from three facts, so a requested-but-unprovisioned
+  connector cannot report as Connected.
+- **`/api/connections`** — request, pause and resume. Accepts no credential; there is
+  nowhere in the schema to put one.
+- `/customers` no longer prints six zeroes above its own empty state.
+
+Proof: 139 tests pass · typecheck clean · Next build 26 routes · OpenNext bundle built ·
+a second organisation created through the live signup endpoint and driven end to end
+(`/settings`, `/customers`, `/dashboard` all correct while empty), Tally requested
+through the UI and observed changing to *On the build list*.
+
+Three bugs found and fixed while building, recorded as L-018 (a source guard matched its
+own SQL comment), L-019 (a test that fell back to a benign fixture and asserted nothing)
+and L-020 (an env-gated page prerendered static).
+
+```text
+STATE: platform ready for a client to sign up; connectors are requestable, none syncs yet
+CHANGED: migration 0003, signup, email sign-in, settings, connections API
+PROOF: 139 tests + typecheck + both builds + a real second org created end to end
+NEXT: Tally sync, then call transcription -> interaction -> customer
+RISKS: 0002 and 0003 are local only; remote D1 needs explicit approval
+```

@@ -40,7 +40,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { db } from '@/lib/db';
 import { orgs, users, events } from '@/lib/db/schema';
 import { ApiFailure, handle } from '@/lib/api/respond';
-import { hashSecret } from '@/lib/auth/session';
+import { hashSecret, verifySecret } from '@/lib/auth/session';
+import { isEmail } from '@/lib/auth/signup';
 import {
   checkRateLimit,
   clearFailedAttempts,
@@ -104,12 +105,49 @@ async function ensureOrgAndEvent() {
   return { org, event };
 }
 
-export const POST = handle(async (request) => {
-  const managerPassword = process.env.MANAGER_PASSWORD;
-  const boothPassword = process.env.BOOTH_PASSWORD;
-  if (!managerPassword || !boothPassword) {
-    throw new ApiFailure('INTERNAL', 'Sign-in credentials are not configured.');
+/**
+ * Sign in an owner who signed their own organisation up.
+ *
+ * A separate branch rather than a change to the booth path below, because the two have
+ * genuinely different postures: this one checks a private password against that user's
+ * own stored hash, the booth one checks a shared word against an environment variable.
+ * Merging them would mean one code path where a mistake could let a booth password open
+ * an owner's account.
+ *
+ * Matched on email across all orgs, which is safe because signup refuses an email that
+ * already exists anywhere. Failure modes:
+ *   - unknown email or wrong password → 400 "Incorrect email or password." Deliberately
+ *     one message for both: telling a stranger which half was right confirms that an
+ *     account exists.
+ *   - an account with no password hash (a seeded collector) → the same message. Such an
+ *     account has no email login and must not be told so.
+ */
+async function signInByEmail(request: Request, email: string, password: string) {
+  const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+
+  const ip = requestIp(request);
+  // Keyed on the resolved org when there is one, so a lockout follows the account being
+  // attacked rather than being shared by every unknown address from one IP.
+  const limitKey = user?.orgId ?? 'unknown-org';
+  const limit = await checkRateLimit(limitKey, ip);
+  if (!limit.allowed) {
+    throw new ApiFailure('INVALID_INPUT', lockoutMessage(limit.remainingMs));
   }
+
+  const valid = user ? await verifySecret(password, user.passwordHash) : false;
+  if (!user || !valid) {
+    recordFailedAttempt(limitKey, ip);
+    throw new ApiFailure('INVALID_INPUT', 'Incorrect email or password.');
+  }
+  if (!user.active) {
+    throw new ApiFailure('FORBIDDEN', 'This account has been turned off.');
+  }
+
+  clearFailedAttempts(limitKey, ip);
+  return issueLoginResponse(user);
+}
+
+export const POST = handle(async (request) => {
   const body = (await request.json().catch(() => null)) as {
     name?: unknown;
     password?: unknown;
@@ -120,6 +158,22 @@ export const POST = handle(async (request) => {
 
   if (!name || !password) {
     throw new ApiFailure('INVALID_INPUT', 'Enter your name and password.');
+  }
+  if (name.length > 120) {
+    throw new ApiFailure('INVALID_INPUT', 'That is too long to be a name.');
+  }
+
+  // An email address in the name field means an owner signing in to their own workspace.
+  // Checked before the booth environment variables are read, so a deployment that only
+  // does self-serve signup does not have to define a booth password it never uses.
+  if (isEmail(name.toLowerCase())) {
+    return signInByEmail(request, name.toLowerCase(), password);
+  }
+
+  const managerPassword = process.env.MANAGER_PASSWORD;
+  const boothPassword = process.env.BOOTH_PASSWORD;
+  if (!managerPassword || !boothPassword) {
+    throw new ApiFailure('INTERNAL', 'Sign-in credentials are not configured.');
   }
   if (name.length > 60) {
     throw new ApiFailure('INVALID_INPUT', 'That name is too long.');

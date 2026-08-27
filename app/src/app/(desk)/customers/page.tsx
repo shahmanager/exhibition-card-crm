@@ -78,7 +78,13 @@ export default async function CustomersPage() {
       </header>
 
       {/* One loud number: the customers who have gone quiet. That is the question this
-          screen exists to answer, and everything else on it is context. */}
+          screen exists to answer, and everything else on it is context.
+
+          Hidden entirely on an empty book. A new workspace showing "0 gone quiet,
+          ₹0 at risk" above "No customers yet" reads as a broken screen rather than an
+          empty one — six zeroes look like a failed load, and the sentence below already
+          says the true thing. */}
+      {rows.length > 0 && (
       <section aria-label="Customer book" className="pt-1">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div className="flex items-baseline gap-3">
@@ -103,6 +109,7 @@ export default async function CustomersPage() {
         {/* The page's one break from the container grid. */}
         <div aria-hidden className="-mx-4 mt-4 border-b border-border-strong sm:-mx-6" />
       </section>
+      )}
 
       {needAttention.length > 0 && (
         <p className="max-w-prose text-lede text-text-secondary">
