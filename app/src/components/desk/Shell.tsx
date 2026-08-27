@@ -36,6 +36,7 @@ import {
   ClipboardCheck,
   type LucideIcon,
   Menu,
+  MessageSquare,
   MessageSquareText,
   Settings,
   Sunrise,
@@ -68,6 +69,7 @@ const WORK_NAV: NavItem[] = [
   // that matter.
   { href: '/dashboard', label: 'Today', icon: Sunrise },
   { href: '/customers', label: 'Customers', icon: Building2 },
+  { href: '/conversations', label: 'Conversations', icon: MessageSquare },
   { href: '/leads', label: 'All leads', icon: Table2 },
   { href: '/capture', label: 'Add visiting card', icon: Camera },
   { href: '/review', label: 'Review', icon: ClipboardCheck },

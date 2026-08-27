@@ -14,6 +14,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { machines, orderLines, orders, parties, partyChannels, products } from '@/lib/db/commercial';
 import { estimateReorder, attentionRank, type ReorderEstimate } from '@/lib/analytics/reorder';
+import { listForParty } from '@/lib/interactions/queries';
 
 export interface CustomerRow {
   id: string;
@@ -178,7 +179,7 @@ export async function getCustomer(orgId: string, id: string, now: number) {
     .limit(1);
   if (!party) return null;
 
-  const [channels, installed, history] = await Promise.all([
+  const [channels, installed, history, conversations] = await Promise.all([
     db.select().from(partyChannels).where(eq(partyChannels.partyId, id)),
     db
       .select({
@@ -204,6 +205,7 @@ export async function getCustomer(orgId: string, id: string, now: number) {
       .where(and(eq(orders.orgId, orgId), eq(orders.partyId, id)))
       .orderBy(desc(orders.orderedOn))
       .limit(50),
+    listForParty(orgId, id, 20),
   ]);
 
   const reorder = estimateReorder(
@@ -214,6 +216,7 @@ export async function getCustomer(orgId: string, id: string, now: number) {
   return {
     party,
     channels,
+    conversations,
     machines: installed,
     orders: history.map((h) => ({ ...h, orderedOn: h.orderedOn.toISOString() })),
     reorder,

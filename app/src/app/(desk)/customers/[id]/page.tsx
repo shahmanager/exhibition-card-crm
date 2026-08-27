@@ -52,7 +52,7 @@ export default async function CustomerPage({ params }: Props) {
   const data = result.data;
   if (!data) notFound();
 
-  const { party, channels, machines, orders, reorder, lifetimePaise } = data;
+  const { party, channels, machines, orders, reorder, lifetimePaise, conversations } = data;
 
   return (
     <div className="space-y-6 pb-16">
@@ -140,6 +140,50 @@ export default async function CustomerPage({ params }: Props) {
         </section>
 
         <aside className="space-y-4">
+          {/* Conversations sit above the hardware because what was last said to this
+              customer is what a salesperson needs in the seconds before dialling. */}
+          <section aria-labelledby="talk-heading">
+            <h2 id="talk-heading" className="mb-2 text-card-title text-text">
+              Conversations
+            </h2>
+            {conversations.length === 0 ? (
+              <p className="rounded-card border border-border bg-surface px-4 py-4 text-body-sm text-text-muted">
+                Nothing recorded yet. Calls appear here once recordings are connected, or
+                when someone logs one by hand.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {conversations.map((conversation) => (
+                  <li key={conversation.id} className="rounded-card border border-border bg-surface px-4 py-3">
+                    <p className="flex items-baseline justify-between gap-3 text-meta text-text-muted">
+                      <span>
+                        {conversation.channel.toLowerCase()}
+                        {conversation.durationSeconds
+                          ? ` · ${Math.max(1, Math.round(conversation.durationSeconds / 60))} min`
+                          : ''}
+                        {conversation.matchStatus === 'MANUAL' ? ' · filed by hand' : ''}
+                      </span>
+                      <span title={absoluteTime(conversation.occurredAt.toISOString())}>
+                        {relativeTime(conversation.occurredAt.toISOString())}
+                      </span>
+                    </p>
+                    {conversation.summary ? (
+                      <p className="mt-1 text-body-sm text-text-secondary">{conversation.summary}</p>
+                    ) : conversation.transcript ? (
+                      <p className="mt-1 text-body-sm text-text-secondary">{conversation.transcript}</p>
+                    ) : (
+                      <p className="mt-1 text-body-sm text-text-muted">
+                        {conversation.processingStatus === 'FAILED'
+                          ? `Not transcribed: ${conversation.processingError ?? 'no reason recorded'}`
+                          : 'Recorded, not transcribed yet.'}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <section aria-labelledby="machines-heading">
             <h2 id="machines-heading" className="mb-2 text-card-title text-text">
               Machines on site
