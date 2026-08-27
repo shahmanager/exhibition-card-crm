@@ -15,6 +15,7 @@ import { db } from '@/lib/db';
 import { machines, orderLines, orders, parties, partyChannels, products } from '@/lib/db/commercial';
 import { estimateReorder, attentionRank, type ReorderEstimate } from '@/lib/analytics/reorder';
 import { listForParty } from '@/lib/interactions/queries';
+import { buildCallPlan } from '@/lib/analytics/playbook';
 
 export interface CustomerRow {
   id: string;
@@ -189,6 +190,7 @@ export async function getCustomer(orgId: string, id: string, now: number) {
         installedOn: machines.installedOn,
         productName: products.name,
         printHeightMm: products.printHeightMm,
+        sku: products.sku,
       })
       .from(machines)
       .leftJoin(products, eq(machines.productId, products.id))
@@ -213,13 +215,49 @@ export async function getCustomer(orgId: string, id: string, now: number) {
     now,
   );
 
+  // Which catalogue items this customer has actually bought, so the call plan never
+  // offers back something they already order. Resolved through the products table
+  // rather than by matching the line text again — the resolution was already decided,
+  // with its confidence rule, at import time.
+  const purchased = await db
+    .select({ sku: products.sku, name: products.name, lines: sql<number>`count(*)`, consumable: products.consumable })
+    .from(orderLines)
+    .innerJoin(orders, eq(orderLines.orderId, orders.id))
+    .innerJoin(products, eq(orderLines.productId, products.id))
+    .where(and(eq(orderLines.orgId, orgId), eq(orders.partyId, id)))
+    .groupBy(products.sku, products.name, products.consumable);
+
+  const topProduct = purchased
+    .filter((p) => p.consumable)
+    .sort((a, b) => Number(b.lines) - Number(a.lines))[0] ?? null;
+
+  const lifetimePaise = history.reduce((sum, h) => sum + (h.totalPaise ?? 0), 0);
+  const lastConversation = conversations[0]
+    ? {
+        summary: conversations[0].summary ?? conversations[0].transcript,
+        daysAgo: Math.max(0, Math.round((now - conversations[0].occurredAt.getTime()) / 86_400_000)),
+      }
+    : null;
+
+  const callPlan = buildCallPlan({
+    customerName: party.name,
+    channel: party.channel,
+    reorder,
+    machineSkus: installed.map((m) => m.sku).filter((s): s is string => Boolean(s)),
+    purchasedSkus: purchased.map((p) => p.sku),
+    topProductName: topProduct?.name ?? null,
+    lastConversation,
+    lifetimePaise,
+  });
+
   return {
     party,
     channels,
     conversations,
+    callPlan,
     machines: installed,
     orders: history.map((h) => ({ ...h, orderedOn: h.orderedOn.toISOString() })),
     reorder,
-    lifetimePaise: history.reduce((sum, h) => sum + (h.totalPaise ?? 0), 0),
+    lifetimePaise,
   };
 }

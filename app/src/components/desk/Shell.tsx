@@ -36,6 +36,7 @@ import {
   ClipboardCheck,
   type LucideIcon,
   Menu,
+  BarChart3,
   MessageSquare,
   MessageSquareText,
   Settings,
@@ -79,6 +80,7 @@ const WORK_NAV: NavItem[] = [
 const MANAGE_NAV: NavItem[] = [
   // The day report was built and then left unreachable from the navigation for its
   // entire life. A feature nobody can reach does not count as built (CLAUDE.md).
+  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/report/day', label: 'Day report', icon: SunMedium },
   { href: '/team', label: 'Team', icon: Users },
   { href: '/settings', label: 'Settings', icon: Settings },

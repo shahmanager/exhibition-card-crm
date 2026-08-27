@@ -13,7 +13,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft, PhoneCall, Printer } from 'lucide-react';
 
 import { getSession } from '@/lib/auth/session';
 import { getCustomer } from '@/lib/parties/queries';
@@ -52,7 +52,7 @@ export default async function CustomerPage({ params }: Props) {
   const data = result.data;
   if (!data) notFound();
 
-  const { party, channels, machines, orders, reorder, lifetimePaise, conversations } = data;
+  const { party, channels, machines, orders, reorder, lifetimePaise, conversations, callPlan } = data;
 
   return (
     <div className="space-y-6 pb-16">
@@ -97,6 +97,65 @@ export default async function CustomerPage({ params }: Props) {
             : `Median of ${reorder.intervalCount} intervals${reorder.confidence === 'LOW' ? ' — low confidence, few orders so far' : ''}. Counted from the ${orders.length} orders below.`}
         </p>
       </section>
+
+      {/* The call plan sits directly under the reason to call, because the two are one
+          thought: why you are phoning, and what to say when they pick up. Assembled from
+          stored rows and the compatibility map — no model writes any of it, so nothing
+          here can be contradicted by the customer on the line. */}
+      {!callPlan.quiet && (
+        <section
+          aria-labelledby="plan-heading"
+          className="rounded-card border border-border-strong bg-surface px-5 py-4"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="plan-heading" className="flex items-center gap-2 text-card-title text-text">
+              <PhoneCall size={15} strokeWidth={1.75} className="text-text-muted" aria-hidden />
+              When you call
+            </h2>
+            <p className="text-meta text-text-muted">{callPlan.why}</p>
+          </div>
+
+          <p className="mt-3 max-w-prose text-lede text-text-secondary">{callPlan.opening}</p>
+
+          {callPlan.ask.length > 0 && (
+            <div className="mt-4">
+              <p className="text-meta text-text-muted">Establish</p>
+              <ol className="mt-1 space-y-1">
+                {callPlan.ask.map((question, i) => (
+                  <li key={question} className="flex gap-2 text-body-sm text-text-secondary">
+                    <span className="tabular text-text-muted">{i + 1}.</span>
+                    {question}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {callPlan.offer.length > 0 && (
+            <div className="mt-4">
+              <p className="text-meta text-text-muted">Worth raising</p>
+              <ul className="mt-1 space-y-1">
+                {callPlan.offer.map((opportunity) => (
+                  <li key={opportunity.sku} className="text-body-sm text-text-secondary">
+                    <span className="font-medium text-text">{opportunity.name}</span> — {opportunity.because}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {callPlan.know.length > 0 && (
+            <div className="mt-4">
+              <p className="text-meta text-text-muted">Have in mind</p>
+              <ul className="mt-1 space-y-1">
+                {callPlan.know.map((fact) => (
+                  <li key={fact} className="text-body-sm text-text-muted">{fact}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-workspace">
         <section aria-labelledby="orders-heading" className="min-w-0">
