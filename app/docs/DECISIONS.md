@@ -23,6 +23,10 @@ expensive-to-reverse decisions use immutable ADRs in `docs/decisions/`.
 | D16 | Today is the landing screen; the table moved to /leads | nobody opens a CRM wanting all 200 rows — they want what happened and what is slipping |
 | D17 | The day brief is templated arithmetic, never a model call | a single wrong sentence at the top of the first screen costs more trust than a hundred right ones earn, and the failure would be invisible |
 | D18 | "Today" is an IST calendar day, computed by lib/time/india-day | the Worker's clock is UTC; UTC midnight is 05:30 IST, which silently mis-dated the client's printed report (L-013) |
+| D19 | Exactly one element per screen carries hero weight | taste is a controlled ~5:1 ratio held ruthlessly, not the absence of loudness; six equal numerals average to no hierarchy (L-014) |
+| D20 | Instrument Sans is the UI face; Newsreader carries every figure | Plex is a documentation face that reads as a manual at table sizes; Inter needs heavy tuning to arrive where a characterful face starts |
+| D21 | Numbers use Indian grouping with lakh/crore units | `Rs 1,245,678.00` is the foreign-software tell; the owner thinks and speaks in lakhs |
+| D22 | Table rows are a fixed 40px, one line per cell | uniform row height is the metronomic rhythm that reads as engineering; secondary values move to the lead workspace |
 
 ## ADR index
 

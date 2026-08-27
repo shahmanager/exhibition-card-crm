@@ -147,3 +147,38 @@ platform behavior. Never delete history. Redact client data and secrets.
   needs "today" imports it.
 - Regression: `tests/india-day.test.ts`, including a guard that no route under
   `src/app/api` uses `setHours(`/`getHours(` to decide a day.
+
+## L-014 — Restraint is not taste; taste is a ratio, and mine averaged to zero
+
+- Mistake: after the first "looks basic" verdict I removed everything loud — stripped the
+  colour back, flattened the elevation, used one type scale — and shipped a page that was
+  correct and characterless. Then I did it a second time: the Ledger direction rendered
+  SIX 36px serif numerals in a row, each over a 12.5px label.
+- Root cause: a 36:12.5 weight ratio applied six times in a row averages out to no
+  hierarchy at all. Products that read as authored hold roughly 5:1 or greater between
+  ONE dominant element and everything else, and hold it ruthlessly. I had confused
+  "nothing shouts" with "one thing shouts".
+- Second-order mistake in the same pass: the globals.css header itself named "three
+  identical stacked rectangles with no focal point" as the diagnosis of the PREVIOUS
+  build — and the rectangles were still there. Only their fill had changed. Writing a
+  diagnosis down is not the same as acting on it.
+- Rule: every screen promotes exactly ONE number or element to hero weight; everything
+  else drops hard to 12–15px. If a second thing wants to be hero, the screen has two
+  jobs and should be two screens.
+- Regression: `tests/number-and-craft.test.ts` — "exactly one number on the summary is
+  allowed to be loud" counts `size="hero"` occurrences and fails at two.
+
+## L-015 — Source guards must scan code, not comments
+
+- Mistake: added a guard asserting `align-top` no longer appears in `LeadTableRow.tsx`.
+  It failed against a file that had already been fixed, because the doc comment
+  EXPLAINING the fix contained the words `align-top`.
+- Root cause: grepping raw file text cannot distinguish a rule from a sentence about the
+  rule — and this repo deliberately carries dense explanatory comments, so the denser the
+  documentation, the more false matches. The dangerous direction is the inverse: a
+  `assert.match` guard that passes only because a comment mentions the thing.
+- Rule: strip block comments before asserting on source. Every source guard in this repo
+  now routes through a `code()` helper. CLAUDE.md already said "scan code, not comments"
+  — the rule existed and I did not apply it.
+- Regression: the `code()` helper in `tests/number-and-craft.test.ts`; reuse it in any
+  new source guard.

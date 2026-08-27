@@ -36,14 +36,16 @@ export function LeadCardSkeleton({ label = 'Reading card…' }: { label?: string
 
 export function LeadTableRowSkeleton() {
   return (
-    <tr className="border-b border-border" aria-busy="true" aria-label="Reading card…">
-      <td className="px-4 py-3"><Skeleton className="h-4 w-24" /></td>
-      <td className="px-4 py-3"><Skeleton className="h-4 w-32" /></td>
-      <td className="px-4 py-3"><Skeleton className="h-4 w-28" /></td>
-      <td className="px-4 py-3"><Skeleton className="h-4 w-28" /></td>
-      <td className="px-4 py-3"><Skeleton className="h-6 w-20" /></td>
-      <td className="px-4 py-3"><Skeleton className="h-4 w-16" /></td>
-      <td className="px-4 py-3"><Skeleton className="h-4 w-10" /></td>
+    <tr className="h-10 border-b border-border align-middle" aria-busy="true" aria-label="Reading card…">
+      <td className="px-4"><Skeleton className="h-3.5 w-24" /></td>
+      <td className="px-4"><Skeleton className="h-3.5 w-28" /></td>
+      <td className="px-4"><Skeleton className="h-3.5 w-32" /></td>
+      <td className="px-4"><Skeleton className="h-3.5 w-28" /></td>
+      <td className="px-4"><Skeleton className="h-3.5 w-32" /></td>
+      <td className="px-4"><Skeleton className="ml-auto h-3.5 w-8" /></td>
+      <td className="px-4"><Skeleton className="h-5 w-16" /></td>
+      <td className="px-4"><Skeleton className="ml-auto h-3.5 w-10" /></td>
+      <td className="px-4"><Skeleton className="h-3.5 w-8" /></td>
     </tr>
   );
 }

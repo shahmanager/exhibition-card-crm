@@ -222,7 +222,7 @@ test('the Ledger direction is wired to real font tokens rather than a hardcoded 
   assert.match(css, /\.figure\s*\{/);
   assert.match(tailwind, /figure:\s*'var\(--font-figure\)'/);
   assert.match(layout, /Newsreader/);
-  assert.match(layout, /IBM\+Plex\+Sans/);
+  assert.match(layout, /Instrument\+Sans/);
   assert.doesNotMatch(css, /@media \(prefers-color-scheme: dark\)/);
 });
 
@@ -232,8 +232,8 @@ test('figure sizes are standalone utilities, so tailwind-merge cannot drop them'
   // no error anywhere. Any class in the `text-*` group is at risk the moment it shares
   // an element with a text colour.
   const css = await source('src/app/globals.css');
-  for (const size of ['figure-md', 'figure-lg', 'figure-xl']) {
-    const rule = css.split(String.fromCharCode(10)).find((line) => line.trim().startsWith(`.${size} {`));
+  for (const size of ['figure-sm', 'figure-md', 'figure-lg', 'figure-hero']) {
+    const rule = css.split(String.fromCharCode(10)).find((line) => line.trim().startsWith(`.${size} `) || line.trim().startsWith(`.${size}{`));
     assert.ok(rule, `.${size} must be declared as a utility in globals.css`);
     assert.ok(rule.includes('font-size'), `.${size} must set its own font-size`);
   }

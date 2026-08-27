@@ -75,8 +75,10 @@ export default {
         'body-sm': ['13.5px', { lineHeight: '1.45' }],
         meta: ['12.5px', { lineHeight: '1.4' }],
         label: ['13px', { lineHeight: '1.3', letterSpacing: '0.04em', fontWeight: '500' }],
-        /* The only sanctioned uppercase: rare, short, structural metadata. */
-        overline: ['10px', { lineHeight: '1.1', letterSpacing: '0.14em', fontWeight: '500' }],
+        /* The only sanctioned uppercase: rare, short, structural metadata. Tracking is
+           0.09em, not 0.14em - at 10px that much spacing disintegrates the word into
+           separate letters. */
+        overline: ['10px', { lineHeight: '1.1', letterSpacing: '0.09em', fontWeight: '600' }],
       },
 
       borderRadius: {
@@ -90,9 +92,13 @@ export default {
 
       boxShadow: {
         /**
-         * `card` is a hairline ring, not a drop shadow. Retuning the token converts
-         * every existing `bg-surface shadow-card` panel into a quiet bordered surface
-         * without touching its call sites, and reverses in one line.
+         * `card` is a hairline ring. It exists for elements that CANNOT take a real
+         * border; a surface that can take one uses `border border-border` instead.
+         *
+         * Never apply both. A ring shadow and a border round differently against a
+         * background, so an element carrying both renders a doubled hairline and
+         * inconsistent corners - the near-invisible defect class that reads as "looks
+         * basic" without anyone being able to name why.
          */
         card: '0 0 0 1px rgb(var(--border))',
         /** Meaningful hover lift — rows and interactive tiles only. */
@@ -102,9 +108,21 @@ export default {
       },
 
       transitionDuration: {
+        /* Hover IN is 0ms: the response to a pointer must be instantaneous. Hover OUT
+           is `pop`, so a fast sweep across 200 rows leaves a soft trail rather than a
+           strobe. Symmetric hover timing on a long table is why fast scanning felt cheap. */
+        0: '0ms',
         pop: '120ms',
         tap: '150ms',
         screen: '250ms',
+      },
+
+      /* Without these every `transition-*` fell back to Tailwind's unspecified default,
+         i.e. Material's symmetric curve. Asymmetric, front-loaded motion reads as
+         expensive; symmetric motion reads as generated. */
+      transitionTimingFunction: {
+        out: 'var(--ease-out)',
+        in: 'var(--ease-in)',
       },
 
       maxWidth: {

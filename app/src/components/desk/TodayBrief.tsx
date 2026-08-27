@@ -36,6 +36,8 @@ import {
   type BriefSegment,
 } from '@/lib/leads/brief';
 import { isCapped } from '@/lib/leads/views';
+import { FigureText } from '@/components/ui/figure';
+import { countWithZero } from '@/lib/number';
 import { displayCompany, displayName, relativeTime } from '@/lib/format';
 import { DeskAlert } from '@/components/desk/DeskAlert';
 import { useLeadFeed } from '@/components/desk/use-lead-feed';
@@ -171,7 +173,7 @@ export function TodayBrief({
                 <h2 id={`group-${group.id}`} className="text-card-title text-text">
                   {group.title}
                 </h2>
-                <span className="figure figure-md text-text-muted">{group.leads.length}</span>
+                <FigureText figure={countWithZero(group.leads.length)} size="md" tone="quiet" />
                 <p className="ml-auto text-meta text-text-muted">{group.reason}</p>
               </div>
               <ul>

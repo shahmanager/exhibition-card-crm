@@ -107,6 +107,57 @@ the reason it needs doing, then a link to the full table. Rules for extending it
 6. When calls, WhatsApp threads, reorder alerts and stock warnings arrive, each becomes
    a new sentence and a new group here — not a seventh tab.
 
+### Craft rules (added 2026-08-27, after a second "looks basic" verdict)
+
+The first Ledger pass was still judged characterless. The diagnosis was that correct
+tokens are not the same as a composed page. These rules are the fix and are now guarded
+by `tests/number-and-craft.test.ts`.
+
+1. **One loud thing.** Exactly one element per screen carries hero weight (`.figure-hero`,
+   44px), everything else drops hard to 12–15px. Six equal 36px numerals are six
+   competing headlines that average to no hierarchy — that was the verdict, twice.
+2. **The layout breaks its own grid exactly once.** A stack of identical full-width
+   rectangles reads as generated no matter how good the palette is. The summary rule runs
+   past the main column's padding, like a rule in a printed ledger.
+3. **One material.** A 2% turbulence grain fixed behind the page. Not a theme — one
+   physical detail, invisible until looked for. "Correct but characterless" is almost
+   always a missing material.
+4. **Motion is asymmetric.** `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`. Hover in at
+   0ms, out at 120ms: instantaneous response, lingering release, so a fast sweep across
+   200 rows leaves a trail rather than a strobe. Never ship duration tokens without
+   easing tokens — the default is Material's symmetric curve.
+5. **Fixed row rhythm.** 40px, vertically centred, one line per cell, truncated with the
+   full value on hover. Uniform height is not a density preference; it is the metronome.
+   Numeric columns AND their headers are right-aligned — a right-aligned value under a
+   left-aligned header is the classic generated-table tell.
+6. **Figures are typed, not written.** Value, fraction, prefix and unit are separate
+   spans: unit and currency at 0.68em muted, fraction at 0.78em muted. `92 score` at one
+   size reads as a phrase; split, it reads as a quantity. Tabular in columns,
+   proportional in prose.
+7. **Indian numerals.** `12,45,678`, `Rs 12.46L`, `Rs 2.45Cr`. Below one lakh stays exact
+   because a quotation is quoted to the rupee. A literal zero renders as an en dash where
+   a column of zeroes would compete with the values that matter.
+8. **Serif tuning.** Newsreader at weight 400 (500 is its compromise weight and reads as
+   a font that failed to load), tracking -0.005em (sans-serif display tracking cramps a
+   serif), and `opsz` pinned to 20 rather than auto-mapped to the render size, which
+   thins the hairlines exactly where a figure must dominate.
+9. **Never both a ring shadow and a border.** They round differently and produce a
+   doubled hairline — the near-invisible defect class that reads as "looks basic"
+   without anyone being able to name why.
+10. **Uppercase tracking caps at 0.09em.** At 10px, 0.14em disintegrates a word into
+    letters.
+
+### Not built, recommended
+
+From the same research pass, in rough value order: a sticky "3 new leads — show" pill so
+nothing ever moves under the cursor; a persistent status ledger with per-action undo
+instead of stacked toasts; provenance as a 2px left edge coloured by source (photo /
+voice / WhatsApp / human) opening the verbatim evidence on hover; low confidence as a 6%
+hatch rather than a percentage nobody can calibrate; a determinate capture checklist
+("Read card / Transcribed / Classifying…") instead of a skeleton for known pipeline
+stages; a corrections table that feeds the next extraction plus a removable "Learned from
+you" panel; and a persisted density toggle at 32/40/48px.
+
 ### Deliberately unfinished
 
 1. The lead workspace, review, Ask, day report, team and settings still carry the old

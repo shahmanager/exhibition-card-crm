@@ -9,6 +9,14 @@ task.
 - `PROJECT_STATUS.md` — live/release state and Goals 1–6
 - `OPUS5_HANDOFF.md` — detailed continuation brief and task sequence
 
+## Platform scope (2026-08-27)
+
+- `PRODUCT_SCOPE.md` — what CardDesk is and is not, personas, module map, goals, feature catalogue
+- `PLATFORM_ARCHITECTURE.md` — layering, entity model, migration path, connector contracts
+
+These two supersede the narrower framing in `PROJECT_BRIEF.md`. `SPEC_DESIGN_PLATFORM.md`
+and `PLATFORM_ROADMAP.md` are commissioned and not yet landed.
+
 ## Product and engineering
 
 - `ARCHITECTURE.md` — runtime topology, data flows, storage, auth, failure behavior

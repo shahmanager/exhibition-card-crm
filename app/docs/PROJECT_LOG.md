@@ -3,6 +3,74 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-08-27 — Craft pass on the Ledger direction, and the platform scope research
+
+- Branch: `codex/desk-redesign-foundation` (continues `9c33aa8`)
+- Change: acted on an adversarial UI-craft review of my own work, plus landed the first
+  two platform scope documents from the research workflow.
+
+### Why
+
+The Ledger direction was still not right, and the critique named exactly why: the tokens
+were fine, but nothing in the layout was allowed to dominate. Six identical 36px serif
+numerals in a row, three full-width stacked rectangles, Tailwind's default Material
+easing curve, and a UI face with no opinion. The globals.css header had *already named*
+"three identical stacked rectangles with no focal point" as the previous build's
+diagnosis — and they were still there. Only their fill had changed.
+
+### What changed
+
+| Fix | Detail |
+|---|---|
+| One loud thing | The selected view's count is the hero at 44px; the other four views drop to 12.5px text buttons on one line. Switching view moves the loudness. |
+| Authored UI face | Instrument Sans replaces IBM Plex Sans — Plex is a documentation face that reads as a manual at table sizes. |
+| Serif tuning | Newsreader at weight 400 not 500, tracking -0.005em not -0.015em, `opsz` pinned to 20 instead of auto-mapped to render size. |
+| Real easing | `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)` and `transitionTimingFunction` tokens. Every transition in the build had been falling back to Material's symmetric default. Hover is now 0ms in, 120ms out. |
+| Fixed row rhythm | Table rows are exactly 40px, vertically centred, one line per cell. Ragged 56–76px rows had destroyed the baseline the eye runs along. Phone/email moved to the lead workspace. |
+| Right-aligned numeric headers | Score and Captured, header and value both. A right-aligned value under a left-aligned header is the classic generated-table tell. |
+| One material | 2% turbulence grain, inline data URI, fixed behind the page. |
+| Grid break | The summary rule runs past the main column's padding — the page's one deliberate asymmetry. |
+| Indian numerals | New `lib/number.ts` + `ui/figure.tsx`: `12,45,678`, `Rs 12.46L`, `Rs 2.45Cr`; unit at 0.68em muted, fraction at 0.78em; a literal zero renders as an en dash. |
+| Overline tracking | 0.14em to 0.09em — at 10px the larger value disintegrates the word. |
+
+### Platform scope
+
+`PRODUCT_SCOPE.md` (84K) and `PLATFORM_ARCHITECTURE.md` (92K) landed from the research
+workflow and are indexed. They supersede the narrower framing in `PROJECT_BRIEF.md`.
+`SPEC_DESIGN_PLATFORM.md`, `PLATFORM_ROADMAP.md` and the completeness critique are
+commissioned and still running; 17 open questions for the client are captured in the two
+landed documents.
+
+The architecture document's central claim, which gates most of Goals 2–5: the schema has
+no customer, product, invoice, quote or order-line table, so the highest-value next work
+is a normalised party/interaction/product model rather than any analytics feature. That
+is a migration against a live client database and needs explicit approval.
+
+### Proof
+
+- `npx tsc --noEmit` clean; `npm test` **86/86** (16 new in `number-and-craft.test.ts`);
+  `npm run build` 22 routes; `npm run cf:build` bundle generated.
+- Browser at 1440 against the 23-lead fixture: hero renders 44px Newsreader weight 400;
+  body is Instrument Sans; every table row measures exactly 40px (one distinct value
+  across 23 rows); Score and Captured headers compute `text-align: right`; real rows
+  carry `cubic-bezier(0.16, 1, 0.3, 1)` at 120ms; the summary rule measures 1185px
+  against a 1137px container, i.e. it breaks the grid by 48px; grain opacity 0.02; no
+  horizontal body scroll.
+- **Not verified**: still no screenshots — the Browser pane does not composite in this
+  session, so all visual evidence is computed-style and DOM measurement.
+
+- Deployment: **not deployed. Not pushed.**
+- Data: no schema change, no migration.
+
+```text
+STATE: partial — Ledger craft pass complete; lead workspace still on the old treatment; not deployed
+CHANGED: type/motion/figure tokens, summary hierarchy, table rhythm, Indian number formatting, 2 platform docs
+PROOF: 86/86 tests, typecheck, Next + OpenNext builds, computed-style measurement at 1440
+NEXT: apply the same craft rules to the lead workspace (A3); land the remaining 2 platform docs
+RISKS: no screenshots; the party/interaction migration is unapproved and gates Goals 2-5
+ROLLBACK: `git revert` this commit — branch unmerged, unpushed
+```
+
 ## 2026-08-27 — Ledger direction + Today brief (Goal 6, client-selected)
 
 - Branch: `codex/desk-redesign-foundation` (continues `fdc97c0`)

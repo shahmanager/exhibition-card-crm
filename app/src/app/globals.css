@@ -87,7 +87,21 @@
        Referenced through Tailwind's `font-figure` / `font-sans`; do not name the
        families anywhere else. */
     --font-figure: 'Newsreader', ui-serif, Georgia, 'Times New Roman', serif;
-    --font-ui: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    /* Instrument Sans, not IBM Plex Sans. Plex is a documentation face commissioned for
+       IBM's manuals; it has wide sidebearings and a loose default fit, and at 13-15px in
+       a dense operational table it reads as a manual rather than a tool. Instrument Sans
+       is a variable grotesque with a tall x-height, a tight default fit and proper
+       tabular figures. Not Inter: Linear only makes Inter read as authored by burning
+       feature settings and aggressive negative tracking, which is a great deal of work
+       to arrive back where a characterful face starts. */
+    --font-ui: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Motion. Shipping duration tokens without easing tokens left every transition in
+       the build on Tailwind's unspecified default, which resolves to Material's
+       symmetric cubic-bezier(0.4, 0, 0.2, 1) - the most generated-looking motion
+       signature on the web. Expensive motion is asymmetric: enter fast, decelerate long. */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   }
 
   /*
@@ -115,6 +129,35 @@
 
   body {
     @apply bg-bg text-text antialiased;
+    position: relative;
+  }
+
+  /*
+   * The one material.
+   *
+   * A warm palette applied as perfectly uniform fills with hairline rules is correct and
+   * inert - "correct but characterless" is almost always a missing material. Every
+   * product that reads as authored carries exactly one unexpected physical detail.
+   * Here it is paper: a tiled turbulence noise at 2%, fixed to the viewport behind
+   * everything, invisible until looked for, and it removes the plastic flatness.
+   *
+   * Inlined as a data URI, so no network request and no CSP exposure. Reversible by
+   * deleting this one rule.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.02;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Everything the user interacts with sits above the grain. */
+  body > * {
+    position: relative;
+    z-index: 1;
   }
 
   /* Headings inherit weight from the type tokens rather than the browser default, so a
@@ -144,8 +187,28 @@
   .figure {
     font-family: var(--font-figure);
     font-variant-numeric: tabular-nums lining-nums;
-    font-feature-settings: 'ss01';
-    letter-spacing: -0.015em;
+    /* Tracking borrowed from sans-serif display practice was wrong: a serif already
+       carries its own optical spacing, and -0.015em made Newsreader's figures visibly
+       cramped at display size. Serifs want about -0.005em large and 0 below 24px. */
+    letter-spacing: -0.005em;
+    /* Newsreader is loaded with its opsz 6..72 axis. Browsers auto-map opsz to the
+       RENDERED pixel size, which at 36px+ selects a high-contrast cut with thinned
+       hairlines - the figure looks weakest exactly where it must dominate. Depressing
+       opsz below the render size keeps the thick strokes thick. */
+    font-optical-sizing: none;
+    font-variation-settings: 'opsz' 20;
+  }
+
+  /* The unit and the fraction are set apart from the value so the pair reads as a
+     quantity rather than a phrase. See src/lib/number.ts for the four rules. */
+  .figure-unit {
+    font-size: 0.68em;
+    color: rgb(var(--text-muted));
+    letter-spacing: 0.01em;
+  }
+  .figure-fraction {
+    font-size: 0.78em;
+    color: rgb(var(--text-muted));
   }
 
   /*
@@ -160,9 +223,22 @@
    *
    * A class that does not start with `text-` cannot enter that conflict group.
    */
-  .figure-md { font-size: 19px; line-height: 1.1; font-weight: 500; }
-  .figure-lg { font-size: 26px; line-height: 1; font-weight: 500; }
-  .figure-xl { font-size: 36px; line-height: 1; font-weight: 500; }
+  /*
+   * `figure-hero` is the ONE dominant number on a screen. There is never a second one.
+   *
+   * Taste is a controlled ratio, not an absence. The previous build put six 36px serif
+   * numerals in a row, which is six competing headlines averaging to no hierarchy at
+   * all - that was the whole "looks basic" verdict, and recolouring it did not fix it.
+   * One number at 44px against everything else at 12-15px is the ratio that reads as
+   * drawn.
+   *
+   * Weight is 400, not 500. 500 is Newsreader's compromise weight: it lacks the
+   * elegance of 400 and the authority of 600, and reads as a font that failed to load.
+   */
+  .figure-hero { font-size: 44px; line-height: 0.95; font-weight: 400; letter-spacing: -0.01em; }
+  .figure-lg   { font-size: 26px; line-height: 1;    font-weight: 400; }
+  .figure-md   { font-size: 18px; line-height: 1.1;  font-weight: 400; }
+  .figure-sm   { font-size: 15px; line-height: 1.2;  font-weight: 400; letter-spacing: 0; }
 
   /*
    * One focus treatment for the entire product.

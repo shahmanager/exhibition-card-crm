@@ -156,7 +156,7 @@ export function LeadsClient({ initialLeads }: { initialLeads: LeadSummary[] }) {
       ) : (
         <>
           <div className="hidden overflow-x-auto rounded-card border border-border bg-surface lg:block">
-            <table className="w-full min-w-[1040px] border-collapse text-left">
+            <table className="w-full min-w-[1180px] border-collapse text-left">
               <caption className="sr-only">
                 Captured leads, {viewLabel} view, sorted by {sortKey}{' '}
                 {sortDir === 'asc' ? 'ascending' : 'descending'}
