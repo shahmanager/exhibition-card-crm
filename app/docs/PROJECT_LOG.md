@@ -3,6 +3,42 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-08-27 — Client answered four blocking questions; call ingestion re-planned
+
+- Branch: `codex/desk-redesign-foundation`
+- Change: recorded the client's answers, and re-planned call ingestion around them.
+
+Answers, and what each does:
+
+1. **Tally is on a PC the client owns**, not Cloud Access. Unblocks the relay design and
+   Phases 1, 4, 5, 6 — this was the largest architectural risk in the document set.
+2. **No cloud telephony.** Recordings come off salespeople's phones instead. This voids
+   `PLATFORM_ARCHITECTURE.md` §5 and replaces it with `CALL_INGESTION_DRIVE.md`.
+3. **Recording consent settled** — internal tool, announcement already made, and
+   recordings are wanted as burden of proof. Unblocks Phase 7 in full, and **voids the
+   proposed 90-day audio retention**: proof must outlive the dispute.
+4. **No commission model.** Kills `SE-4` "My Numbers" and every rep-ranking feature.
+   Confirms that the product is an operations tool across four functions, not a sales
+   performance system.
+
+`CALL_INGESTION_DRIVE.md` documents the replacement path (OEM dialer → folder-sync app →
+Drive → polled by CardDesk) and, more importantly, what it cannot do: no missed calls, no
+iPhone coverage, no delivery guarantee, and latency measured in hours on Wi-Fi-only sync.
+Those limits have to be visible in the interaction timeline, or an owner will read the
+absence of a call as evidence that no call happened.
+
+- Verification: `npm test` 87/87; TypeScript clean. Documentation only — no code changed.
+- Deployment: not deployed, not pushed.
+
+```text
+STATE: client answers recorded; call ingestion re-planned; nothing built from it
+CHANGED: CLIENT_ANSWERS.md, CALL_INGESTION_DRIVE.md, DECISIONS D23-D25, INDEX
+PROOF: 87/87 tests, typecheck (docs-only change)
+NEXT: audit the handset fleet before designing further; then the lead workspace design slice
+RISKS: retention for proof-grade audio is unresolved and blocks any auto-deletion
+ROLLBACK: git revert — branch unmerged, unpushed
+```
+
 ## 2026-08-27 — Platform scope landed, reviewed, and one live defect fixed
 
 - Branch: `codex/desk-redesign-foundation` (continues `fdc9d19`)

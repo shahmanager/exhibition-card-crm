@@ -27,6 +27,9 @@ expensive-to-reverse decisions use immutable ADRs in `docs/decisions/`.
 | D20 | Instrument Sans is the UI face; Newsreader carries every figure | Plex is a documentation face that reads as a manual at table sizes; Inter needs heavy tuning to arrive where a characterful face starts |
 | D21 | Numbers use Indian grouping with lakh/crore units | `Rs 1,245,678.00` is the foreign-software tell; the owner thinks and speaks in lakhs |
 | D22 | Table rows are a fixed 40px, one line per cell | uniform row height is the metronomic rhythm that reads as engineering; secondary values move to the lead workspace |
+| D23 | Call audio is captured from OEM phone recorders synced to Google Drive, not cloud telephony | client ruled out moving customers to a new number; cost is coverage — no missed calls, no iPhones, no delivery guarantee (`CALL_INGESTION_DRIVE.md`) |
+| D24 | No commission, incentive or rep-ranking features | sales is one of four user groups; the product is an operations tool, not a sales performance system |
+| D25 | Call recordings are burden-of-proof evidence | the proposed 90-day audio retention is void; retention must be re-proposed against dispute timelines and signed off before anything auto-deletes |
 
 ## ADR index
 

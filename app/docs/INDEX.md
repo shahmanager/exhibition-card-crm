@@ -11,6 +11,10 @@ task.
 
 ## Platform scope (2026-08-27) — UNRECONCILED
 
+- `CLIENT_ANSWERS.md` — **what the client has actually confirmed.** Where this and a
+  platform document disagree, this wins
+- `CALL_INGESTION_DRIVE.md` — phone → Google Drive call capture; supersedes the
+  cloud-telephony connector, which the client has ruled out
 - `PLATFORM_REVIEW.md` — **read first.** Adversarial review of the four below: their
   contradictions, the constraints they violate, and the live defects they surfaced
 - `PRODUCT_SCOPE.md` — what CardDesk is and is not, personas, invariants, module map, goals
