@@ -602,3 +602,36 @@ PROOF: 139 tests + typecheck + both builds + a real second org created end to en
 NEXT: Tally sync, then call transcription -> interaction -> customer
 RISKS: 0002 and 0003 are local only; remote D1 needs explicit approval
 ```
+
+## 2026-08-28 — Import, conversations, analytics
+
+Three slices, each closing a gap that made the previous one undemonstrable.
+
+- **Import** (`/settings/import`). A client loads their own customers and invoices from a
+  spreadsheet today, without waiting for a relay inside their office. Upload → review →
+  confirm; idempotent, so re-uploading a corrected file adds nothing. Indian money parsed
+  on the digit string, dates decided once per file with a refusal when the file
+  contradicts itself, phones normalised to E.164 so an incoming call can find them later.
+- **Conversations** (`/conversations`). Calls matched to a customer, or refused and
+  queued with the reason. Filing one by hand also writes the number onto the customer, so
+  the queue shrinks as it is worked — verified end to end. Transcription through the
+  existing Gemini gateway, as its own retryable step, after the record already exists.
+- **Analytics** (`/analytics`). Revenue by month, channel, industry and customer;
+  concentration; four kinds of leak, each stating its own arithmetic. Plus a per-customer
+  call script on the record, assembled from stored rows and the compatibility matrix —
+  no model writes any of it.
+
+Bugs found and guarded: L-018 (a source guard matching its own SQL comment), L-019 (a
+test falling back to a benign fixture and asserting nothing), L-020 (an env-gated page
+prerendered static), L-021 (two correct rules printing a contradiction on one screen),
+L-022 (a chart omitting empty months and reading as unbroken trading). Plus two in the
+importer: an alias table compared raw against normalised headers, and a placeholder-phone
+check that let 1234567890 through because the 9→0 step was compared without wrapping.
+
+```text
+STATE: a client can sign up, load their book, work a call queue, and read their own numbers
+CHANGED: importer, conversation matching and transcription, revenue analytics, call scripts
+PROOF: 232 tests + typecheck + both builds + every screen driven in a browser
+NEXT: Tally sync, Drive call ingestion, operations analytics, cost prices for margin
+RISKS: nothing deployed; connectors unbuilt; no screen has yet seen BOP's real export
+```

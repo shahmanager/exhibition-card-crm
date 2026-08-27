@@ -1,6 +1,6 @@
 # Platform readiness — what is built, what is left, and why anyone would leave Zoho
 
-Written 27 August 2026. Supersedes the status half of `PLATFORM_REVIEW.md`.
+Written 27 August 2026, updated 28 August. Supersedes the status half of `PLATFORM_REVIEW.md`.
 
 This document exists because the client asked a fair question — *why is this still an
 exhibition app?* — and the honest answer needed a page that separates **shipped**,
@@ -22,7 +22,11 @@ minute. Nothing waits on an engineer. Specifically:
 | See what is still missing, computed from their own rows | **Shipped.** `/settings` |
 | Ask for Tally, WhatsApp, call recordings, email, GST | **Shipped as a request.** The sync itself is not built — the screen says so |
 | Capture visiting cards, transcribe voice notes, run the day | **Shipped and demoed** at a real exhibition |
-| Customer book with reorder timing | **Shipped, seeded data only.** Correct the moment real orders arrive |
+| Import their own customers and invoices | **Shipped.** `/settings/import`, reviewed before anything is written |
+| Customer book with reorder timing | **Shipped**, live on imported data |
+| Calls transcribed and filed against a customer | **Shipped.** `/conversations`; recordings need the connector, logging by hand does not |
+| Revenue, concentration and leak analysis | **Shipped.** `/analytics` |
+| A call script per customer, built from facts | **Shipped**, on the customer record |
 
 The setup screen is deliberately blunt about the dark parts. Every connector states what
 it switches on **and what the product does without it**. A connector a client asked for
@@ -43,7 +47,11 @@ client their data is flowing when nothing is syncing.
 - Multi-tenancy: every query is org-scoped from the session. Two orgs now exist in the
   local database and neither can see the other's rows.
 
-**Shipped, correct, never yet fed real data**
+**Shipped and exercised end to end, but only ever on data we made up**
+
+Every screen below has been driven in a browser against an imported book of customers and
+invoices. What none of it has seen is BOP's actual Tally export, and that distinction is
+the whole of the remaining risk: the code is right about the data it was given.
 
 - The commercial spine: parties, products, machines, orders, order lines, interactions,
   lead→party links (migration 0002).
@@ -54,25 +62,36 @@ client their data is flowing when nothing is syncing.
   customer's record with the reorder sentence, machines on site and full order history.
 - The platform layer: connections, org profiles, resolved connector status, computed
   setup readiness (migration 0003).
+- The importer: CSV reading, Indian money and dates, E.164 phone normalisation, a
+  reviewable plan, and idempotent writes — re-uploading a corrected file does not
+  duplicate a single row.
+- Conversations: matching a call to a customer, refusing to guess when a number is shared,
+  a queue that shrinks because filing one also teaches the number, and transcription
+  through Gemini in Hindi, Marathi or English.
+- Analytics: revenue by month, channel, industry and customer; concentration; lapsed,
+  shrinking and dealer-reliance leaks; and a per-customer call script assembled from
+  stored rows and the compatibility matrix.
 
 **Written down only**
 
 - Every connector sync. Tally, WhatsApp, Drive call ingestion, email, GST: the registry
-  entries exist, the request flow exists, the sync code does not.
-- Operations, inventory and financial analytics screens.
-- Call transcription → interaction → auto-match to a customer.
+  entries exist, the request flow exists, the sync code does not. A client gets their
+  data in through the importer meanwhile, which is the same planner the connector will use.
+- Operations and inventory analytics: ink consumption per machine, service due, dead stock.
+- Margin. Needs a cost price per product, which is not in the schema. Deliberately not
+  approximated — see `lib/analytics/revenue.ts`.
 
 ## 3. What is left, in the order it should be done
 
-1. **Tally sync.** Everything commercial is downstream of it. The customer book, reorder
+1. **Tally sync.** The importer covers the cold start; a connection is what keeps the
+   numbers true without anyone typing. The customer book, reorder
    timing, lifetime value and revenue-at-risk are all arithmetic over invoices; without
    real invoices they are a well-built demo. Needs the relay on the office PC.
-2. **Call transcription → interaction → customer.** The `interactions` table is in place
-   for it. Buildable now against a local folder, before any Drive credential exists —
-   which is the right way to find the hard parts (Hindi/Marathi/English mixing, matching
-   a number to the right party, what to do when the match is ambiguous).
+2. **Drive call ingestion.** The matcher, the queue, the transcription and the record
+   are all built and working; what is missing is only the folder poller that feeds them.
 3. **Operations analytics.** Ink consumption per machine, service due, dead stock.
-4. **Financial analytics.** Margin by product and by channel, where the leaks are.
+4. **Cost prices, then margin.** One column on the catalogue import unlocks the whole
+   financial view.
 5. **Approved outbound.** Reorder reminders on WhatsApp, each one approved by a person.
 
 Blocked on the client, not on us: applying migration 0002 and 0003 to the **remote**
@@ -106,9 +125,9 @@ calls on Android handsets, a spreadsheet price list. Not "import your data into 
 format" — read the systems the business already runs, and say plainly which ones are not
 connected yet.
 
-The honest caveat: three of those four are architecture and one is shipped screens. The
-gap closes when the Tally sync lands, and until it does this document should keep saying
-so.
+The honest caveat: the connectors are still unbuilt, so a client's data arrives by
+import rather than by sync. Everything downstream of the data — the book, the analytics,
+the call scripts, the conversation matching — is shipped and works on whatever is loaded.
 
 ---
 

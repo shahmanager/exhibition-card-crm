@@ -283,3 +283,32 @@ platform behavior. Never delete history. Redact client data and secrets.
   is the only place this is visible.
 - Cheapest signal: the build log, which stated it plainly and was nearly skimmed past.
 - Guard: a test asserts the directive is present in `src/app/signup/page.tsx`.
+
+## L-021 — Two correct rules can print a contradiction
+
+- Mistake: the analytics screen reported Sharma Pharma Packaging under "2 customers have
+  gone quiet" and, four lines below, under "Sharma Pharma Packaging is buying less —
+  still ordering, so they have not left". Each rule was right in isolation. Together they
+  printed a flat contradiction to a paying client.
+- Root cause: a lapsed customer trivially satisfies the shrinking test, because having
+  stopped buying is the extreme case of buying less. Neither rule knew the other existed.
+- Rule: when two findings can describe the same row, decide which one outranks the other
+  and suppress the weaker. The tests for each rule in isolation will never catch this —
+  only rendering both together does.
+- Cheapest signal: reading the actual screen. The unit tests were green and the page was
+  wrong, which is the whole argument for the "reproduce before diagnosing" rule.
+- Guard: `findLeaks` takes `lapsedNames` and skips them in the shrinking pass; a test
+  asserts a name appearing in both is reported once.
+
+## L-022 — An omitted category is a lie in a chart
+
+- Mistake: the revenue chart skipped months with no orders, drawing June beside August.
+  A reader sees an unbroken run of trading; the truth was a month with nothing in it.
+- Root cause: grouping by month produces only the months that exist in the data. The
+  absence is exactly the finding, and grouping discards it.
+- Rule: any chart over a continuous axis fills its interior gaps with explicit zeroes.
+  Fill only the interior — extending the series past the first and last data point
+  invents a quiet period rather than showing one.
+- Cheapest signal: looking at the rendered axis labels and noticing they were not
+  consecutive.
+- Guard: `fillMonthGaps`, with tests for an interior gap and for not extending outward.
