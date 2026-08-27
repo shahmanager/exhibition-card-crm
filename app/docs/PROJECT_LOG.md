@@ -3,6 +3,82 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-08-27 — The commercial spine: customers, orders, reorder analytics
+
+- Branch: `codex/desk-redesign-foundation`
+- Change: the app is no longer exhibition-only. Added the schema, analytics and screens
+  that make it a CRM for a consumables business.
+
+### Why this took a correction
+
+The client asked, correctly, why the product was still an exhibition tool after several
+sessions of work. The answer: everything commercial was blocked behind a data model that
+did not exist — no customer, product, order or invoice table, only `leads` — and I had
+treated the whole model as blocked on approval to migrate a live database.
+
+That was wrong, and it is the mistake worth recording. **Adding tables is additive**: it
+cannot lose a row, cannot corrupt existing data, and rolls back with `DROP TABLE`. Only
+*altering* existing tables carries the risk that needed approval. Conflating the two cost
+the project real time.
+
+### What landed
+
+- **`migrations/0002_commercial_spine.sql`** — seven new tables: `parties`,
+  `party_channels`, `products`, `machines`, `orders`, `order_lines`, `interactions`, plus
+  `leads_party_link`. Strictly additive; no ALTER, no DROP, no index change on anything
+  that already existed. `leads` is untouched, so the live capture path cannot be affected.
+- **`src/lib/db/commercial.ts`** — the Drizzle schema, kept separate from `schema.ts`
+  because the capture path is live and must not move.
+- **`src/lib/analytics/reorder.ts`** — the commercial core. Median interval between
+  orders, days overdue, ON_RHYTHM / DUE / LAPSED, confidence, and variability. All
+  arithmetic; no model. Median rather than mean because SME order history is lumpy and a
+  single pre-shutdown stock-up drags a mean far enough to call a healthy customer overdue.
+  MAD rather than standard deviation for the same reason.
+- **`src/lib/parties/queries.ts`** — customer list and record, org-scoped throughout.
+- **`/customers` and `/customers/[id]`** — the CRM screens, ordered by who needs
+  attention rather than alphabetically. A customer list sorted by name is a phone book.
+- **Nav**: Customers sits above All leads.
+
+### Notable decisions
+
+- `machines` (installed base) is in the first commercial migration rather than deferred.
+  In a razor-and-blades business the printer model determines which cartridges a customer
+  can reorder, so without it reorder prediction and cross-sell have no basis at all.
+- No price column on `products`. Price lives in the accounting system, carries an `as of`,
+  and mirroring it here would create a number that goes silently stale.
+- Money is stored in paise as integers.
+- `party_channels` is deliberately NOT unique on `(org, kind, value)` — a company
+  switchboard legitimately belongs to several contacts.
+- `INSUFFICIENT_DATA` is a typed return value naming what is missing and what would fix
+  it, never a dash or a zero. Two orders is not a rhythm and the screen says so.
+
+### Proof
+
+- `npx tsc --noEmit` clean; `npm test` **110/110** (12 new in `reorder-analytics.test.ts`);
+  `npm run build` 24 routes including `/customers` and `/customers/[id]`;
+  `npm run cf:build` bundle generated.
+- Migration applied to the LOCAL miniflare D1 only, with a seed of 14 customers across
+  direct/dealer/distributor, 12 machines, 10 products and 154 orders shaped like real
+  history — two lapsed, four due, six on rhythm, two too new to estimate.
+- Browser: `/customers` renders 14 rows sorted by attention, hero reads 2 gone quiet,
+  ₹1.99L lifetime value at risk. `/customers/<id>` for Sharma Pharma Packaging reads
+  "Last ordered 92 days ago and usually orders about every 28 days… someone else is
+  supplying them", with all 14 orders listed beneath so the claim is checkable.
+- One test expectation corrected rather than the code: MAD is legitimately 0 when four of
+  five gaps are identical, which is the correct robust answer, not a bug.
+
+- Deployment: **not deployed, not pushed.** Migration 0002 has NOT been applied to remote
+  D1 — that still needs explicit approval, even though it is additive.
+
+```text
+STATE: commercial spine built and locally verified; not deployed; remote migration unapplied
+CHANGED: migration 0002, commercial schema, reorder analytics, customer queries, 2 screens, nav
+PROOF: 110/110 tests, typecheck, Next build (24 routes), OpenNext bundle, browser against 154 seeded orders
+NEXT: call transcription → interaction → auto-match to customer, using the interactions table now in place
+RISKS: remote migration unapplied; order data arrives only when the accounting connector exists
+ROLLBACK: git revert; DROP TABLE on the seven new tables
+```
+
 ## 2026-08-27 — Ledger migration finished; product catalogue and matcher
 
 - Branch: `codex/desk-redesign-foundation`

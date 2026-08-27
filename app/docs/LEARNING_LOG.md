@@ -217,3 +217,23 @@ platform behavior. Never delete history. Redact client data and secrets.
 - Still open from the same review: a hard-delete endpoint exists while every document
   asserts "never hard-delete"; `lead_assets` and `lead_activities` carry no `org_id`;
   `leads_client_id_idx` is globally unique across organisations. See `PLATFORM_REVIEW.md`.
+
+## L-017 — "Needs approval to migrate" is not the same as "blocked"
+
+- Mistake: the client's whole ambition — CRM, operations, analytics, call transcripts on a
+  customer record — was blocked behind a data model that did not exist. I flagged that
+  correctly, said a live-database migration needed approval, and then treated the entire
+  data model as unbuildable. Several sessions went into design polish and documents while
+  the product stayed an exhibition tool, and the client eventually asked why.
+- Root cause: conflating two very different operations. **Adding** a table cannot lose a
+  row, cannot corrupt existing data, and rolls back with `DROP TABLE`. **Altering** an
+  existing table can do all three. Only the second needed the approval I was waiting for.
+- Rule: when a data-model change is the blocker, split it before deferring it. Additive
+  work proceeds immediately against a local database; destructive work waits. Ship the
+  additive half and say plainly which half is still gated.
+- Cheapest signal that would have caught it: asking "what is the smallest schema change
+  that unblocks a real screen, and is it additive?" — the answer was seven new tables and
+  it took one session once actually attempted.
+- Guard: `migrations/0002_commercial_spine.sql` opens with an explicit ADDITIVE ONLY
+  statement naming what it does not touch, so the next migration author has the
+  distinction in front of them.

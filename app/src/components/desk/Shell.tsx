@@ -31,6 +31,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import {
+  Building2,
   Camera,
   ClipboardCheck,
   type LucideIcon,
@@ -66,6 +67,7 @@ const WORK_NAV: NavItem[] = [
   // other way round makes a manager scan 200 rows before being told the four things
   // that matter.
   { href: '/dashboard', label: 'Today', icon: Sunrise },
+  { href: '/customers', label: 'Customers', icon: Building2 },
   { href: '/leads', label: 'All leads', icon: Table2 },
   { href: '/capture', label: 'Add visiting card', icon: Camera },
   { href: '/review', label: 'Review', icon: ClipboardCheck },
