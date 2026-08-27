@@ -65,7 +65,7 @@ export function TeamPageClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-title text-text">Team</h1>
+        <h1 className="font-figure text-display text-text">Team</h1>
         <p className="text-body text-text-muted mt-1">
           Live sync status for your team. Updates every 15 seconds.
         </p>
@@ -81,7 +81,7 @@ export function TeamPageClient({
           {/* Stale alerts first */}
           {staleCollectors.length > 0 && (
             <div className="space-y-3">
-              <p className="text-label uppercase text-warm">Needs attention</p>
+              <p className="text-meta text-warm">Needs attention</p>
               {staleCollectors.map((c) => (
                 <TeamCard key={c.userId} collector={c} />
               ))}
@@ -92,7 +92,7 @@ export function TeamPageClient({
           {activeCollectors.length > 0 && (
             <div className="space-y-3">
               {staleCollectors.length > 0 && (
-                <p className="text-label uppercase text-text-muted">Active</p>
+                <p className="text-meta text-text-muted">Active</p>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {activeCollectors.map((c) => (

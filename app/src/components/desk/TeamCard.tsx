@@ -34,7 +34,7 @@ export function TeamCard({ collector }: { collector: CollectorStatus }) {
   return (
     <div
       className={cn(
-        'rounded-card bg-surface shadow-card px-5 py-4 space-y-3',
+        'rounded-card border border-border bg-surface px-5 py-4 space-y-3',
         stale && 'border border-warm/30',
       )}
       aria-label={`${name}: ${leadsToday} leads today`}
@@ -53,7 +53,7 @@ export function TeamCard({ collector }: { collector: CollectorStatus }) {
 
         <div className="flex-1 min-w-0">
           <p className="text-card-title text-text truncate">{name}</p>
-          <p className="text-label text-text-muted">
+          <p className="text-meta text-text-muted">
             {leadsToday} lead{leadsToday !== 1 ? 's' : ''} today
           </p>
         </div>
@@ -77,7 +77,7 @@ export function TeamCard({ collector }: { collector: CollectorStatus }) {
       </div>
 
       {/* Last sync */}
-      <p className="text-label text-text-muted">
+      <p className="text-meta text-text-muted">
         Last sync: {lastSyncAt ? relativeTime(lastSyncAt) : 'never'}
         {lastSyncAt && (
           <span className="ml-1 text-text-muted/60">
@@ -92,7 +92,7 @@ export function TeamCard({ collector }: { collector: CollectorStatus }) {
           className="rounded-control bg-warm/8 border border-warm/20 px-3 py-2"
           role="alert"
         >
-          <p className="text-label text-warm">
+          <p className="text-meta text-warm">
             {name}&apos;s phone hasn&apos;t sent anything since {lastSeenTime()} — check their
             network.
           </p>

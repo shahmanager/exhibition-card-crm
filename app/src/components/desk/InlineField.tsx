@@ -93,7 +93,7 @@ export function InlineField({
   return (
     <div className="space-y-0.5 group">
       {/* Field label */}
-      <label className="block text-label uppercase text-text-muted">{label}</label>
+      <label className="block text-meta text-text-muted">{label}</label>
 
       {editing ? (
         <div className="flex items-start gap-2">
@@ -127,7 +127,7 @@ export function InlineField({
               onClick={commitEdit}
               disabled={saving}
               aria-label="Save"
-              className="text-success hover:text-success/80 transition-colors duration-tap disabled:opacity-40"
+              className="text-success hover:text-success/80 transition-colors duration-pop ease-out disabled:opacity-40"
             >
               <Check size={16} strokeWidth={2} />
             </button>
@@ -135,7 +135,7 @@ export function InlineField({
               type="button"
               onClick={cancelEdit}
               aria-label="Cancel"
-              className="text-text-muted hover:text-text transition-colors duration-tap"
+              className="text-text-muted hover:text-text transition-colors duration-pop ease-out"
             >
               <X size={16} strokeWidth={2} />
             </button>
@@ -165,7 +165,7 @@ export function InlineField({
             <Pencil
               size={14}
               strokeWidth={1.5}
-              className="text-text-muted opacity-0 group-hover:opacity-100 transition-opacity duration-tap shrink-0"
+              className="text-text-muted opacity-0 group-hover:opacity-100 transition-opacity duration-pop ease-out shrink-0"
               aria-hidden
             />
           )}
@@ -174,7 +174,7 @@ export function InlineField({
 
       {/* Inline save error */}
       {error && (
-        <p className="text-label text-danger">{error}</p>
+        <p className="text-meta text-danger">{error}</p>
       )}
     </div>
   );

@@ -30,15 +30,15 @@ export function AskClient() {
   }
 
   return <div className="space-y-8">
-    <header className="space-y-2"><p className="text-label text-accent">LEAD INTELLIGENCE</p><h1 className="text-title text-text">Ask your leads</h1><p className="text-body text-text-muted">Ask in plain English. The answer is grounded in your saved cards.</p></header>
+    <header className="space-y-2"><h1 className="font-figure text-display text-text">Ask your leads</h1><p className="text-body text-text-muted">Ask in plain English. The answer is grounded in your saved cards.</p></header>
     <form onSubmit={(event) => { event.preventDefault(); void ask(); }} className="relative">
       <label htmlFor="lead-question" className="sr-only">Ask about your leads</label>
       <MessageCircle className="absolute left-4 top-4 text-text-muted" size={20} strokeWidth={1.5} />
-      <input id="lead-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about your leads…" className="h-12 w-full rounded-control bg-surface pl-12 pr-14 text-body text-text shadow-card outline-none focus-visible:ring-2 focus-visible:ring-accent" />
+      <input id="lead-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about your leads…" className="h-12 w-full rounded-control border border-border bg-surface pl-12 pr-14 text-body text-text focus-ring" />
       <button aria-label="Ask question" type="submit" disabled={!question.trim() || loading} className="absolute right-2 top-2 h-8 w-8 rounded-control bg-accent text-accent-fg flex items-center justify-center disabled:opacity-40"><ArrowUp size={18} /></button>
     </form>
-    {!result && <section className="space-y-3"><p className="text-label text-text-muted">TRY ASKING</p><div className="grid gap-3 sm:grid-cols-2">{EXAMPLES.map((example) => <button key={example} onClick={() => void ask(example)} className="rounded-card bg-surface px-4 py-4 text-left text-body text-text shadow-card hover:bg-surface-2 transition-colors duration-tap">{example}<span className="block text-label text-text-muted mt-2">Ask CardDesk</span></button>)}</div></section>}
-    {loading && <div className="rounded-card bg-surface p-6 shadow-card animate-pulse text-body text-text-muted">Thinking from the latest saved leads…</div>}
+    {!result && <section className="space-y-3"><p className="text-meta text-text-muted">Try asking</p><div className="grid gap-3 sm:grid-cols-2">{EXAMPLES.map((example) => <button key={example} onClick={() => void ask(example)} className="rounded-card bg-surface px-4 py-4 text-left text-body text-text border border-border hover:bg-surface-2 transition-colors duration-pop ease-out">{example}<span className="block text-meta text-text-muted mt-2">Ask CardDesk</span></button>)}</div></section>}
+    {loading && <div className="rounded-card border border-border bg-surface p-6 animate-pulse text-body text-text-muted">Thinking from the latest saved leads…</div>}
     {error && <div role="alert" className="rounded-card bg-danger/10 p-4 text-body text-danger">{error}</div>}
     {result && !loading && <section className="space-y-6">
       <div className="rounded-card border border-border bg-surface p-6"><p className="whitespace-pre-line text-body leading-relaxed text-text">{result.answer}</p><p className="mt-5 border-t border-border pt-4 text-meta text-text-muted">{result.interpretation}</p></div>

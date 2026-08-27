@@ -30,6 +30,10 @@ expensive-to-reverse decisions use immutable ADRs in `docs/decisions/`.
 | D23 | Call audio is captured from OEM phone recorders synced to Google Drive, not cloud telephony | client ruled out moving customers to a new number; cost is coverage — no missed calls, no iPhones, no delivery guarantee (`CALL_INGESTION_DRIVE.md`) |
 | D24 | No commission, incentive or rep-ranking features | sales is one of four user groups; the product is an operations tool, not a sales performance system |
 | D25 | Call recordings are burden-of-proof evidence | the proposed 90-day audio retention is void; retention must be re-proposed against dispute timelines and signed off before anything auto-deletes |
+| D26 | The client is a TIJ batch-coding consumables business (Bright Office Products) | printers are an annuity on cartridges; installed base and reorder interval are the commercial core, not late-phase analytics |
+| D27 | An installed-base (`machines`) table is mandatory, not optional | a printer model determines which cartridges a customer can reorder; without it, reorder prediction and cross-sell have no basis |
+| D28 | Every demand metric is reported per channel, never pooled | dealer volume measures the dealer's stocking policy, not end demand; pooling makes the curve wrong in both directions |
+| D29 | The Tally relay treats its PC as an intermittent peer | it runs office hours only, so syncs are resumable and idempotent and a missed window is normal, not an incident |
 
 ## ADR index
 

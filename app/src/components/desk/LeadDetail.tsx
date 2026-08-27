@@ -33,6 +33,8 @@ import { ActionButtons } from '@/components/desk/ActionButtons';
 import { displayName, absoluteTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { SalesIntentPill } from '@/components/ui/sales-intent-pill';
+import { FigureText } from '@/components/ui/figure';
+import { score } from '@/lib/number';
 
 /** Handles PATCH /api/leads/[id] for a single field. */
 async function patchLead(id: string, patch: Record<string, unknown>): Promise<void> {
@@ -51,7 +53,7 @@ function InsightList({ label, items }: { label: string; items: string[] | undefi
   if (!items?.length) return null;
   return (
     <div>
-      <p className="text-label uppercase text-text-muted">{label}</p>
+      <p className="text-meta text-text-muted">{label}</p>
       <ul className="mt-1 list-disc space-y-1 pl-5 text-body text-text">
         {items.map((item) => <li key={item}>{item}</li>)}
       </ul>
@@ -162,42 +164,47 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
       {/* ── Back nav ── */}
       <div>
         <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-2 text-body text-text-muted hover:text-text transition-colors duration-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-control"
+          href="/leads"
+          className="focus-ring inline-flex items-center gap-2 rounded-control text-body-sm text-text-muted transition-colors duration-pop ease-out hover:duration-0 hover:text-text"
         >
-          <ArrowLeft size={16} strokeWidth={1.5} />
-          Back to Dashboard
+          <ArrowLeft size={15} strokeWidth={1.75} />
+          All leads
         </Link>
       </div>
 
       {/* ── Header ── */}
       <div className="flex items-start gap-4 flex-wrap">
-        <div className="flex-1 min-w-0 space-y-2">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-title text-text">{name}</h1>
-            <TemperaturePill value={lead.insight?.temperature ?? null} />
-            {/* needsReview is a LeadSummary field only; not on the full Lead type */}
-          </div>
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <h1 className="font-figure text-display text-text">{name}</h1>
 
           {lead.extraction?.companyName && (
-            <p className="text-card-title text-text-muted">{lead.extraction.companyName}</p>
+            <p className="text-card-title text-text-secondary">{lead.extraction.companyName}</p>
           )}
 
-          <p className="text-label text-text-muted">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <TemperaturePill value={lead.insight?.temperature ?? null} />
+            <SalesIntentPill value={lead.insight?.intentType} />
+          </div>
+
+          <p className="text-meta text-text-muted">
             Captured by {lead.capturedByName} · {absoluteTime(lead.capturedAt)}
           </p>
-
-          {/* Score */}
-          {lead.insight?.leadScore !== undefined && (
-            <p className="text-label text-text-muted">
-              Lead score:{' '}
-              <span className="text-text font-medium tabular">{lead.insight.leadScore}</span>
-              {lead.insight.scoreReason && (
-                <span className="ml-1 text-text-muted">— {lead.insight.scoreReason}</span>
-              )}
-            </p>
-          )}
         </div>
+
+        {/*
+          The lead score is this screen's ONE hero figure. A record page has a single
+          number worth reading at a distance, and putting it at 44px next to a 12.5px
+          rationale is the ratio that makes the page read as composed rather than as a
+          stack of equal panels (SPEC_DESIGN craft rule 1).
+        */}
+        {lead.insight?.leadScore !== undefined && lead.insight?.leadScore !== null && (
+          <div className="shrink-0 text-right">
+            <FigureText figure={score(lead.insight.leadScore)} size="hero" />
+            {lead.insight.scoreReason && (
+              <p className="mt-1 max-w-[22ch] text-meta text-text-muted">{lead.insight.scoreReason}</p>
+            )}
+          </div>
+        )}
 
         {/* Card photo */}
         {cardImageUrl && (
@@ -206,7 +213,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
               type="button"
               onClick={() => setPhotoOpen(true)}
               aria-label="View card photo"
-              className="relative block w-24 h-16 md:w-32 md:h-20 rounded-card overflow-hidden border border-border group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="relative block w-24 h-16 md:w-32 md:h-20 rounded-card overflow-hidden border border-border group focus-ring"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -214,7 +221,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                 alt="Visiting card"
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-tap flex items-center justify-center">
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-pop ease-out flex items-center justify-center">
                 <ZoomIn size={18} strokeWidth={1.5} className="text-white" />
               </div>
             </button>
@@ -242,7 +249,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
 
       {/* ── PENDING state ── */}
       {isPending && (
-        <div className="rounded-card bg-surface shadow-card px-6 py-5 space-y-3" aria-busy="true">
+        <div className="rounded-card border border-border bg-surface px-6 py-5 space-y-3" aria-busy="true">
           <p className="text-body text-text-muted italic">Reading card…</p>
           <div className="space-y-2">
             <Skeleton className="h-4 w-48" />
@@ -254,7 +261,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
 
       {/* ── FAILED state ── */}
       {isFailed && (
-        <div className="rounded-card bg-surface shadow-card border border-danger/20 px-6 py-5 space-y-3">
+        <div className="rounded-card border border-border bg-surface border border-danger/20 px-6 py-5 space-y-3">
           <div className="flex items-center gap-2 text-danger">
             <AlertCircle size={18} strokeWidth={1.5} />
             <p className="text-card-title">Couldn&apos;t read this card</p>
@@ -265,15 +272,15 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
           {/* Full error text — manager is allowed to see it. */}
           {lead.processingError && (
             <details>
-              <summary className="text-label text-text-muted cursor-pointer select-none">
+              <summary className="text-meta text-text-muted cursor-pointer select-none">
                 Error detail
               </summary>
-              <pre className="mt-2 text-label text-danger bg-danger/5 rounded-control p-3 whitespace-pre-wrap break-all">
+              <pre className="mt-2 text-meta text-danger bg-danger/5 rounded-control p-3 whitespace-pre-wrap break-all">
                 {lead.processingError}
               </pre>
             </details>
           )}
-          {retryError && <p className="text-label text-danger">{retryError}</p>}
+          {retryError && <p className="text-meta text-danger">{retryError}</p>}
           <Button
             variant="secondary"
             size="sm"
@@ -290,7 +297,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
       {!isPending && (lead.insight || writtenNotes.length > 0) && (
         <section
           aria-labelledby="sales-requirement-heading"
-          className="rounded-card border-2 border-accent/25 bg-accent/5 px-6 py-5 shadow-card"
+          className="rounded-card border border-accent/30 bg-accent-soft px-6 py-5"
         >
           <div className="flex items-start gap-3">
             <div className="mt-0.5 rounded-control bg-accent/10 p-2 text-accent" aria-hidden>
@@ -304,7 +311,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
 
               {productsWanted.length > 0 && (
                 <div>
-                  <p className="text-label uppercase text-accent">Products / needs</p>
+                  <p className="text-meta font-medium text-accent">Products / needs</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5 text-card-title text-text">
                     {productsWanted.map((product) => <li key={product}>{product}</li>)}
                   </ul>
@@ -317,7 +324,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
 
               {lead.insight?.nextAction && (
                 <div className="rounded-control bg-surface px-4 py-3">
-                  <p className="text-label uppercase text-text-muted">Next sales action</p>
+                  <p className="text-meta text-text-muted">Next sales action</p>
                   <p className="mt-0.5 text-body font-medium text-text">{lead.insight.nextAction}</p>
                 </div>
               )}
@@ -328,7 +335,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
 
               {writtenNotes.length > 0 && (
                 <div className="rounded-control border border-warm/25 bg-warm/5 px-4 py-3">
-                  <p className="text-label uppercase text-warm">Written on photo</p>
+                  <p className="text-meta text-warm">Written on photo</p>
                   <ul className="mt-1 space-y-1 text-body font-medium text-text">
                     {writtenNotes.map((note) => <li key={note}>{note}</li>)}
                   </ul>
@@ -344,7 +351,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
         {/* Left column */}
         <div className="space-y-6">
           {/* ── Pipeline stage ── */}
-          <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-3">
+          <section className="rounded-card border border-border bg-surface px-6 py-5 space-y-3">
             <h2 className="text-card-title text-text">Pipeline stage</h2>
             <PipelineSteps
               value={lead.stage}
@@ -354,7 +361,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
 
           {/* ── Extraction fields ── */}
           {!isPending && (
-            <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-4">
+            <section className="rounded-card border border-border bg-surface px-6 py-5 space-y-4">
               <h2 className="text-card-title text-text">Card details</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                 <InlineField
@@ -431,7 +438,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
               {/* Raw card text — always below, distinct style */}
               {lead.extraction?.rawText && (
                 <div className="border-t border-border pt-4 space-y-1.5">
-                  <p className="text-label uppercase text-text-muted">Raw card text (audit trail)</p>
+                  <p className="text-meta text-text-muted">Raw card text (audit trail)</p>
                   <p className="text-body text-text-muted font-mono text-[13px] whitespace-pre-wrap">
                     {lead.extraction.rawText}
                   </p>
@@ -442,12 +449,12 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
 
           {/* ── Conversation intelligence — AI brief first, transcript as audit trail ── */}
           {(lead.noteTranscript || lead.noteTranscriptEn || lead.insight) && !isPending && (
-            <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-4">
+            <section className="rounded-card border border-border bg-surface px-6 py-5 space-y-4">
               <h2 className="text-card-title text-text">Conversation intelligence</h2>
 
               {lead.insight && (
                 <div className="space-y-4 rounded-control bg-accent/5 p-4">
-                  <p className="text-label uppercase text-accent">AI meeting brief</p>
+                  <p className="text-meta font-medium text-accent">AI meeting brief</p>
 
                   {lead.insight.summary && (
                     <p className="text-card-title text-text">{lead.insight.summary}</p>
@@ -456,31 +463,31 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
                     {lead.insight.interestedIn && (
                       <div>
-                        <p className="text-label uppercase text-text-muted">Interested in</p>
+                        <p className="text-meta text-text-muted">Interested in</p>
                         <p className="text-body text-text">{lead.insight.interestedIn}</p>
                       </div>
                     )}
                     {lead.insight.painPoint && (
                       <div>
-                        <p className="text-label uppercase text-text-muted">Pain point</p>
+                        <p className="text-meta text-text-muted">Pain point</p>
                         <p className="text-body text-text">{lead.insight.painPoint}</p>
                       </div>
                     )}
                     {lead.insight.budgetSignal && (
                       <div>
-                        <p className="text-label uppercase text-text-muted">Budget signal</p>
+                        <p className="text-meta text-text-muted">Budget signal</p>
                         <p className="text-body text-text">{lead.insight.budgetSignal}</p>
                       </div>
                     )}
                     {lead.insight.timeline && (
                       <div>
-                        <p className="text-label uppercase text-text-muted">Timeline</p>
+                        <p className="text-meta text-text-muted">Timeline</p>
                         <p className="text-body text-text">{lead.insight.timeline}</p>
                       </div>
                     )}
                     {lead.insight.nextAction && (
                       <div>
-                        <p className="text-label uppercase text-text-muted">Next action</p>
+                        <p className="text-meta text-text-muted">Next action</p>
                         <p className="text-body text-text">{lead.insight.nextAction}</p>
                       </div>
                     )}
@@ -500,7 +507,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                       {lead.insight.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="text-label text-text-muted bg-surface-2 rounded-lg px-2 py-0.5"
+                          className="text-meta text-text-muted bg-surface-2 rounded-lg px-2 py-0.5"
                         >
                           {tag}
                         </span>
@@ -515,7 +522,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                 <div className="mt-4 space-y-4">
                   {voiceNoteUrl && (
                     <div className="space-y-1.5">
-                      <p className="text-label uppercase text-text-muted">Recorded voice note</p>
+                      <p className="text-meta text-text-muted">Recorded voice note</p>
                       <audio className="w-full" controls preload="metadata" src={voiceNoteUrl}>
                         Your browser cannot play this voice note.
                       </audio>
@@ -523,18 +530,18 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                   )}
                   {lead.noteTranscript && (
                     <div className="space-y-1.5">
-                      <p className="text-label uppercase text-text-muted">Original transcription</p>
+                      <p className="text-meta text-text-muted">Original transcription</p>
                       <p className="whitespace-pre-wrap rounded-control bg-surface-2 px-4 py-3 text-body text-text">
                         {lead.noteTranscript}
                       </p>
                       {lead.noteLanguage && lead.noteLanguage !== 'en' && (
-                        <p className="text-label text-text-muted">Language: {lead.noteLanguage}</p>
+                        <p className="text-meta text-text-muted">Language: {lead.noteLanguage}</p>
                       )}
                     </div>
                   )}
                   {lead.noteTranscriptEn && lead.noteTranscriptEn !== lead.noteTranscript && (
                     <div className="space-y-1.5">
-                      <p className="text-label uppercase text-text-muted">English translation</p>
+                      <p className="text-meta text-text-muted">English translation</p>
                       <p className="whitespace-pre-wrap rounded-control bg-surface-2/50 px-4 py-3 text-body text-text-muted">
                         {lead.noteTranscriptEn}
                       </p>
@@ -546,13 +553,13 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
           )}
 
           {/* ── Action buttons ── */}
-          <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-3">
+          <section className="rounded-card border border-border bg-surface px-6 py-5 space-y-3">
             <h2 className="text-card-title text-text">Actions</h2>
             <ActionButtons lead={lead} />
           </section>
 
           {/* ── Activity timeline ── */}
-          <section className="rounded-card bg-surface shadow-card px-6 py-5">
+          <section className="rounded-card border border-border bg-surface px-6 py-5">
             <ActivityTimeline
               activities={lead.activities}
               onAddNote={handleAddNote}
@@ -571,7 +578,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
               </p>
               <Link
                 href={`/leads/${lead.duplicateOfLeadId}`}
-                className="text-label text-accent underline"
+                className="text-meta font-medium text-accent underline"
               >
                 View original lead
               </Link>
@@ -579,19 +586,19 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
           )}
 
           {/* Meta info */}
-          <div className="rounded-card bg-surface shadow-card px-5 py-4 space-y-3">
+          <div className="rounded-card border border-border bg-surface px-5 py-4 space-y-3">
             <h3 className="text-card-title text-text">Details</h3>
             <dl className="space-y-2">
               <div>
-                <dt className="text-label uppercase text-text-muted">Captured by</dt>
+                <dt className="text-meta text-text-muted">Captured by</dt>
                 <dd className="text-body text-text">{lead.capturedByName}</dd>
               </div>
               <div>
-                <dt className="text-label uppercase text-text-muted">Captured at</dt>
+                <dt className="text-meta text-text-muted">Captured at</dt>
                 <dd className="text-body text-text">{absoluteTime(lead.capturedAt)}</dd>
               </div>
               <div>
-                <dt className="text-label uppercase text-text-muted">Processing</dt>
+                <dt className="text-meta text-text-muted">Processing</dt>
                 <dd
                   className={cn(
                     'text-body',
@@ -611,7 +618,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                 </dd>
               </div>
               <div>
-                <dt className="text-label uppercase text-text-muted">Stage</dt>
+                <dt className="text-meta text-text-muted">Stage</dt>
                 <dd className="text-body text-text">{lead.stage}</dd>
               </div>
             </dl>
@@ -620,7 +627,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
           <div className="rounded-card border border-danger/20 bg-surface px-5 py-4 space-y-3">
             <h3 className="text-card-title text-danger">Delete lead</h3>
             <p className="text-body text-text-muted">Removes the CRM record, card photo, voice note, transcript, and activity history.</p>
-            {deleteError && <p className="text-label text-danger">{deleteError}</p>}
+            {deleteError && <p className="text-meta text-danger">{deleteError}</p>}
             <Button variant="secondary" size="sm" onClick={handleDelete} disabled={deleting}>
               <Trash2 size={14} strokeWidth={1.5} />
               {deleting ? 'Deleting…' : 'Delete lead'}
