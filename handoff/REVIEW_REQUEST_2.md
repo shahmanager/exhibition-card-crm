@@ -133,10 +133,11 @@ what I built this week. Summarised so you can weigh them:
    story, the flagship inventory analyst returns `INSUFFICIENT_DATA` for the entire
    catalogue on day one and degrades to a stock-value report. **This is a one-line
    question nobody has asked the client.**
-2. **"Cloudflare free tier" will not survive the design.** No document contains a single
-   quota calculation. Workers Paid is likely a prerequisite, not an optimisation — a fine
-   answer, but it needs saying, because "free tier" is currently doing structural work in
-   the architecture.
+2. ~~**"Cloudflare free tier" will not survive the design."**~~ **RESOLVED by the client
+   on 28 August:** paid compute is approved and the runtime is explicitly "for now". The
+   research was right that free tier was doing structural work in the architecture; the
+   answer is that we buy our way out of it rather than design around it. The anti-Queues
+   decision that this assumption produced should now be revisited.
 3. **Every differentiator sits on unpaid human labour from the client.** The affinity
    map, the tracker term list in four languages, the product family mapping, alias
    confirmations, a lost-reason tap at every LOST transition, cycle counts. Each is cheap
@@ -195,16 +196,28 @@ no — not as a base for CardDesk — and I want you to argue with it.**
 | Licence | **AGPL-3.0** core; files marked `@license Enterprise` under a commercial licence; `twenty-ui`, the SDKs and `packages/twenty-apps` are **MIT** |
 | Extensibility | Custom objects and fields **as code**, a CLI to scaffold apps, private apps published to a workspace, agents and workflows |
 
+> **Revised 28 August, after the client moved a constraint I had leaned on.** They have
+> said: *"cloudflare workers is for now — we are okay to shift or add more paid compute
+> to the worker. current exhibition carddesk was a speed run."* That substantially
+> weakens my first argument below, which assumed the edge deployment was fixed. I have
+> left the original argument in place and marked what survives, because a recommendation
+> that quietly reshapes its reasoning when a premise moves is not worth reading. The
+> conclusion does not change; the reason it holds does.
+
 **Four reasons not to adopt it as our base:**
 
-**1. The architectural mismatch is total, not incremental.** CardDesk is Cloudflare
-Workers plus D1 — no servers, no Postgres, no Redis, no container to patch. Twenty needs
-a long-running Node server, a second worker process, Postgres 16 and Redis. Adopting it
-means we stop being a company that deploys to an edge and start being a company that
-administers a VPS for an SME in Mumbai. That is a business-model change wearing the
-costume of a technical decision.
+**1. ~~The architectural mismatch is total.~~ MOSTLY WITHDRAWN.** I argued that adopting
+Twenty meant abandoning the edge deployment and becoming a company that administers a VPS
+for an SME. With servers and paid compute explicitly on the table, that cost is one we
+have said we will pay, and managed Postgres plus managed Redis plus a container host make
+it ordinary rather than heroic. **What survives is smaller and still true:** it is four
+services to keep patched and upgraded per client instead of a Worker, and Twenty pins
+Node `^24.5.0` and Yarn 4, so their runtime choices become ours. That is a real cost, not
+a disqualifying one. Anyone weighing this should treat argument 1 as roughly neutral now
+and decide on arguments 2 and 4.
 
-**2. AGPL-3.0 on the core is a real constraint, not a footnote.** There is an AGPL §7
+**2. AGPL-3.0 on the core is a real constraint, not a footnote — and with argument 1
+withdrawn this becomes the load-bearing one.** There is an AGPL §7
 additional permission that lets you build apps on Twenty's *published APIs and SDKs*
 under proprietary terms — but explicitly only if you do not modify Twenty itself or
 incorporate its source. Our differentiators are not apps sitting politely on an API. IST
@@ -213,6 +226,12 @@ belongs to, Indian money parsing, the TIJ compatibility matrix — several of th
 changes to how records and metrics are *computed*. Modify the core and we owe source to
 every network user, which for a bespoke client system is a conversation nobody wants to
 have late.
+
+To be fair to the other side: it is *possible* our differentiators fit inside the §7
+exception — custom objects for machines and cartridges, our analytics as a service
+reading their GraphQL API, the call matcher as an app. I have not proven they cannot.
+Anyone who wants to argue for adoption should argue exactly that, feature by feature,
+because it is the only version of the case that survives the licence.
 
 **3. `0.2.1` means the client's operations track someone else's breaking changes.** For a
 business system a client runs their revenue on, that is a real cost with no offsetting
@@ -242,6 +261,12 @@ configure per client? Twenty only makes sense for the second. Everything built s
 assumes the first, and the first is the one Zoho cannot follow us into.
 
 ## 7. The open defect I want your opinion on
+
+> **Updated:** paid compute is now approved, so Cloudflare Queues is available and the
+> "is this a paid-tier problem?" question below is answered — it is, and we may take it.
+> The remaining question is whether a job queue or client-driven resumable chunks is the
+> right shape. My view is now: chunks first, because they need no account configuration
+> and work identically on either runtime, with Queues as the follow-up if files get large.
 
 **Bulk import is correct and too slow.** 200 orders import cleanly, no failures, in
 **27 seconds** on the local dev server against miniflare. I have not measured it against
