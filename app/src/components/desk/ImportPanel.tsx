@@ -42,6 +42,8 @@ interface Preview {
   dateOrder: string;
   dateOrderAssumed: boolean;
   applied?: { created: number; updated: number; skipped: number; failures: { line: number; reason: string }[] };
+  nextFrom?: number | null;
+  totalRows?: number;
 }
 
 export function ImportPanel({
@@ -60,6 +62,7 @@ export function ImportPanel({
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const columns = kind === 'CUSTOMERS' ? customerColumns : orderColumns;
   const done = Boolean(preview?.applied);
@@ -67,6 +70,7 @@ export function ImportPanel({
   function reset() {
     setPreview(null);
     setError(null);
+    setProgress(null);
   }
 
   async function choose(file: File | undefined) {
@@ -82,27 +86,73 @@ export function ImportPanel({
     }
   }
 
+  /**
+   * Preview is one request. A commit is as many as the file needs.
+   *
+   * The loop lives here rather than on the server because a single request cannot write
+   * four thousand rows inside any runtime's budget. Each round trip writes a bounded
+   * chunk and reports where it got to; the totals below accumulate across them, so a
+   * client watching the screen sees one import rather than forty.
+   *
+   * A failed chunk stops the loop and keeps what is already written. That is safe
+   * precisely because the operation is idempotent: re-running the same file finishes it
+   * and cannot double anything. Saying so on screen matters — otherwise a partial import
+   * looks like data loss.
+   */
   async function send(contents: string, commit: boolean) {
     setBusy(true);
     setError(null);
+
+    const totals = { created: 0, updated: 0, skipped: 0, failures: [] as { line: number; reason: string }[] };
+    let from = 0;
+
     try {
-      const res = await fetch('/api/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind, csv: contents, commit }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        // The server's own message names the column, the line or the conflict. A generic
-        // "import failed" here would throw away the only thing that makes this fixable.
-        setError(data?.message ?? `The import failed (${res.status}).`);
-        setPreview(null);
-        return;
+      for (;;) {
+        const res = await fetch('/api/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind, csv: contents, commit, from }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          // The server's own message names the column, the line or the conflict. A
+          // generic "import failed" would throw away the only thing that makes this
+          // fixable.
+          setError(
+            from > 0
+              ? `${data?.message ?? `The import failed (${res.status}).`} ${totals.created} rows were already saved — importing the same file again will finish it without duplicating anything.`
+              : (data?.message ?? `The import failed (${res.status}).`),
+          );
+          if (from === 0) setPreview(null);
+          return;
+        }
+
+        const page = data as Preview;
+        if (!commit) {
+          setPreview(page);
+          return;
+        }
+
+        totals.created += page.applied?.created ?? 0;
+        totals.updated += page.applied?.updated ?? 0;
+        totals.skipped += page.applied?.skipped ?? 0;
+        totals.failures.push(...(page.applied?.failures ?? []));
+
+        const total = page.totalRows ?? 0;
+        const done = (page.nextFrom ?? total) || total;
+        setProgress({ done, total });
+        setPreview({ ...page, applied: { ...totals } });
+
+        if (page.nextFrom === null || page.nextFrom === undefined) break;
+        from = page.nextFrom;
       }
-      setPreview(data as Preview);
       if (commit) router.refresh();
     } catch {
-      setError('Cannot reach the server. Check your internet connection.');
+      setError(
+        from > 0
+          ? `Lost the connection partway through. ${totals.created} rows were saved — importing the same file again will finish it without duplicating anything.`
+          : 'Cannot reach the server. Check your internet connection.',
+      );
     } finally {
       setBusy(false);
     }
@@ -250,13 +300,34 @@ export function ImportPanel({
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {!done && (
+              <>
               <Button
                 type="button"
                 disabled={busy || !csv || preview.counts.create + preview.counts.alreadyKnown === 0}
                 onClick={() => csv && void send(csv, true)}
               >
-                {busy ? 'Importing…' : `Import ${preview.counts.create + preview.counts.alreadyKnown} row(s)`}
+                {busy
+                  ? progress
+                    ? `Importing… ${progress.done} of ${progress.total}`
+                    : 'Importing…'
+                  : `Import ${preview.counts.create + preview.counts.alreadyKnown} row(s)`}
               </Button>
+              {busy && progress && progress.total > 0 && (
+                <div
+                  className="h-1.5 w-40 overflow-hidden rounded-full bg-surface-2"
+                  role="progressbar"
+                  aria-valuenow={progress.done}
+                  aria-valuemin={0}
+                  aria-valuemax={progress.total}
+                  aria-label="Import progress"
+                >
+                  <div
+                    className="h-full bg-accent transition-[width] duration-pop ease-out"
+                    style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
+                  />
+                </div>
+              )}
+              </>
             )}
             {done && (
               <a
