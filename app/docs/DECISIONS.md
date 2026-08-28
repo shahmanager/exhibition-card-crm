@@ -34,6 +34,8 @@ expensive-to-reverse decisions use immutable ADRs in `docs/decisions/`.
 | D27 | An installed-base (`machines`) table is mandatory, not optional | a printer model determines which cartridges a customer can reorder; without it, reorder prediction and cross-sell have no basis |
 | D28 | Every demand metric is reported per channel, never pooled | dealer volume measures the dealer's stocking policy, not end demand; pooling makes the curve wrong in both directions |
 | D29 | The Tally relay treats its PC as an intermittent peer | it runs office hours only, so syncs are resumable and idempotent and a missed window is normal, not an incident |
+| D30 | Vantage is a modular business platform; CardDesk and BOP are modules, not its boundary | shared infrastructure must support many client configurations while client-specific depth stays isolated in installable packs |
+| D31 | Twenty is the preferred foundation candidate pending a compatibility spike | extending an unmodified maintained core may avoid rebuilding CRM plumbing; adoption, a fork, or a custom kernel must follow measured gates in ADR-006 |
 
 ## ADR index
 
@@ -42,6 +44,7 @@ expensive-to-reverse decisions use immutable ADRs in `docs/decisions/`.
 - [ADR-003: Evidence-first AI and sales-intent taxonomy](decisions/ADR-003-evidence-first-ai.md)
 - [ADR-004: Approval-gated outbound and connector boundary](decisions/ADR-004-approval-gated-outbound.md)
 - [ADR-005: One reviewed light theme; automatic dark mode removed](decisions/ADR-005-single-reviewed-light-theme.md)
+- [ADR-006: Vantage modular platform and Twenty compatibility spike](decisions/ADR-006-vantage-platform-and-twenty-spike.md)
 
 When a decision changes, add a new ADR that supersedes the old one. Do not delete old
 reasoning.

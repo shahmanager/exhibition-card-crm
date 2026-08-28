@@ -1,4 +1,4 @@
-# CardDesk documentation index
+# Vantage documentation index
 
 Use this page as the navigation layer. Load only the document relevant to the active
 task.
@@ -6,10 +6,12 @@ task.
 ## First read
 
 - `../AGENTS.md` — mandatory agent rules and definition of done
+- `decisions/ADR-006-vantage-platform-and-twenty-spike.md` — current platform mission
+  and foundation decision; supersedes single-client product framing
 - `PROJECT_STATUS.md` — live/release state and Goals 1–6
 - `OPUS5_HANDOFF.md` — detailed continuation brief and task sequence
 
-## Platform scope (2026-08-27) — UNRECONCILED
+## BOP module/platform research (2026-08-27) — UNRECONCILED
 
 - `CLIENT_ANSWERS.md` — **what the client has actually confirmed.** Where this and a
   platform document disagree, this wins
@@ -17,13 +19,16 @@ task.
   cloud-telephony connector, which the client has ruled out
 - `PLATFORM_REVIEW.md` — **read first.** Adversarial review of the four below: their
   contradictions, the constraints they violate, and the live defects they surfaced
-- `PRODUCT_SCOPE.md` — what CardDesk is and is not, personas, invariants, module map, goals
+- `PRODUCT_SCOPE.md` — BOP-specific personas, invariants, module research and goals; its
+  single-client mission is superseded by ADR-006
 - `PLATFORM_ARCHITECTURE.md` — layering, entity model, migration path, connector contracts
 - `SPEC_DESIGN_PLATFORM.md` — design and interaction contract (§2 and Appendix A are stale)
 - `PLATFORM_ROADMAP.md` — phases, prerequisites, and the questions to ask the client
 
-These supersede the narrower framing in `PROJECT_BRIEF.md`. They were drafted in parallel
-and disagree with each other on Week 1 decisions. Nothing in them has been implemented.
+These supersede the narrower implementation detail in `PROJECT_BRIEF.md`, but they do not
+supersede the Vantage mission or foundation policy in `AGENTS.md` and ADR-006. They were
+drafted in parallel and disagree with each other on Week 1 decisions. Treat them as
+research until reconciled; do not infer global platform boundaries from BOP's needs.
 
 ## Product and engineering
 

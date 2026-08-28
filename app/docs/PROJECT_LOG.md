@@ -3,6 +3,31 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-08-29 — Correct platform mission and Twenty foundation policy
+
+- Branch: `codex/desk-redesign-foundation`
+- Change: replaced the single-client CardDesk mission in `AGENTS.md` with the actual
+  Vantage platform direction; classified CardDesk as an edge module and BOP as a client
+  pack; made Twenty the preferred foundation candidate pending a compatibility spike;
+  marked stale scope/index/status framing as superseded.
+- Reason: the governing rule said the project was not a Zoho competitor and that
+  configurability destroyed its advantage. That contradicted the user's explicit goal
+  and repeatedly pushed shared code toward BOP-specific behaviour.
+- Decision: ADR-006 records the preference for unmodified Twenty plus private Vantage
+  apps, with external Cloudflare capture/AI services where appropriate. Copying or
+  forking core is not authorized without a measured failed requirement, licensing review
+  and a superseding ADR.
+- Verification: Markdown structure, links, diff hygiene and repository rules checked.
+- Deployment: documentation only; production, D1 and Worker untouched.
+
+```text
+STATE: platform-governance correction complete; Twenty adoption still proposed
+CHANGED: AGENTS.md mission/foundation rules, D30-D31, ADR-006
+PROOF: focused documentation review and Git diff checks
+NEXT: run the bounded Twenty compatibility spike; split the unsafe prototype before merge
+RISKS: tenancy model, branding, paid permissions and licence posture remain undecided inputs
+```
+
 ## 2026-08-27 — The commercial spine: customers, orders, reorder analytics
 
 - Branch: `codex/desk-redesign-foundation`

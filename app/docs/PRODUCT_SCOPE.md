@@ -1,3 +1,9 @@
+> **BOP MODULE RESEARCH — NOT THE VANTAGE PLATFORM BOUNDARY.**
+> The single-client/bespoke mission in this document was superseded on 2026-08-29 by
+> `AGENTS.md` and ADR-006. Preserve the verified BOP personas, workflows and domain
+> findings as inputs to an installable BOP pack. Do not promote them into shared Vantage
+> defaults or use this document to reject a configurable platform or Twenty foundation.
+>
 > **UNRECONCILED DRAFT — read `PLATFORM_REVIEW.md` first.**
 > This document was drafted in parallel with the other three platform documents and has
 > not been reconciled with them. They disagree on Week 1 decisions (`leads.event_id`,
@@ -6,7 +12,7 @@
 
 # PRODUCT_SCOPE.md — CardDesk as a platform
 
-**Status:** definitive scope. Supersedes `docs/PROJECT_BRIEF.md` §Personas / §Out-of-scope / §Outcome-goals.
+**Status:** BOP/domain research. Its platform-level scope is superseded by ADR-006.
 **Audience:** an engineer or agent implementing without further conversation.
 **Last written:** 2026-08-27.
 
