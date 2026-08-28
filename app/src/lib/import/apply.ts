@@ -17,6 +17,7 @@
  */
 
 import { and, eq, inArray } from 'drizzle-orm';
+import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import { db } from '@/lib/db';
 import { orderLines, orders, parties, partyChannels, products } from '@/lib/db/commercial';
@@ -25,6 +26,21 @@ import { readProducts } from '@/lib/products/match';
 import type { CatalogItem } from '@/lib/products/catalog';
 
 export const IMPORT_SOURCE = 'import';
+
+/**
+ * D1 refuses more than 100 bound parameters in a single statement.
+ *
+ * This is the constraint that shapes every bulk operation in this file, and it is not
+ * the same limit SQLite itself has (999). It bites in two places that look unrelated:
+ * an `IN (...)` list of document numbers, and a multi-row `INSERT`. A 50-row insert of a
+ * 13-column table is 650 parameters and fails — which means multi-row inserts are simply
+ * not the batching mechanism available here. `db.batch()` is: many single-row statements,
+ * one network round trip.
+ */
+const D1_MAX_BOUND_PARAMS = 100;
+
+/** Statements per `db.batch()` call. Bounded by response size rather than by parameters. */
+const STATEMENTS_PER_BATCH = 50;
 
 export interface ApplyResult {
   created: number;
@@ -188,9 +204,10 @@ export async function applyOrders(
 
   const docNos = rows.map((r) => r.docNo).filter((d): d is string => Boolean(d));
   const knownDocs = new Set<string>();
-  // Chunked: SQLite has a bound-parameter limit and a four-thousand-row IN list exceeds it.
-  for (let i = 0; i < docNos.length; i += 400) {
-    const slice = docNos.slice(i, i + 400);
+  // Chunked to D1_MAX_BOUND_PARAMS, not to a round number. The first version of this
+  // used 400 and failed on every file over ~400 rows with a bare 500 — see the constant.
+  for (let i = 0; i < docNos.length; i += D1_MAX_BOUND_PARAMS - 1) {
+    const slice = docNos.slice(i, i + D1_MAX_BOUND_PARAMS - 1);
     const found = await db
       .select({ docNo: orders.docNo })
       .from(orders)
@@ -216,71 +233,133 @@ export async function applyOrders(
       .map((p) => [p.sku, p.id]),
   );
 
+  // Rows are prepared in memory and written in batches. The obvious implementation —
+  // one INSERT per row inside the loop — is what this used to be, and it does not
+  // survive a real file: four thousand invoices is four thousand sequential D1 round
+  // trips inside a single Worker request, which exceeds the CPU budget long before it
+  // finishes. It passed every test because the tests imported thirty rows.
+  //
+  // Ids are generated here rather than read back from RETURNING, which is what makes
+  // batching possible at all: an order line needs its order's id, and a batched insert
+  // cannot hand back ids row by row.
+  const newParties: (typeof parties.$inferInsert)[] = [];
+  const newOrders: (typeof orders.$inferInsert)[] = [];
+  const newLines: (typeof orderLines.$inferInsert)[] = [];
+  /** Parallel to newOrders, so a failed batch can name the spreadsheet line. */
+  const orderLineNumbers: number[] = [];
+
   for (const row of rows) {
-    try {
-      if (row.docNo && knownDocs.has(row.docNo.toLowerCase())) {
-        result.skipped += 1;
-        continue;
-      }
+    if (row.docNo && knownDocs.has(row.docNo.toLowerCase())) {
+      result.skipped += 1;
+      continue;
+    }
 
-      let partyId = byName.get(partyKey(row.customer));
-      if (!partyId) {
-        const [created] = await db.insert(parties).values({
-          orgId,
-          name: row.customer.trim().replace(/\s+/g, ' '),
-          channel: 'UNKNOWN',
-          sourceSystem: IMPORT_SOURCE,
-          syncedAt: new Date(),
-        }).returning({ id: parties.id });
-        partyId = created.id;
-        byName.set(partyKey(row.customer), partyId);
-      }
-
-      const print = fingerprint(partyId, row.orderedOn, row.totalPaise);
-      if (!row.docNo && fingerprints.has(print)) {
-        result.skipped += 1;
-        continue;
-      }
-
-      const [order] = await db.insert(orders).values({
+    let partyId = byName.get(partyKey(row.customer));
+    if (!partyId) {
+      partyId = crypto.randomUUID();
+      byName.set(partyKey(row.customer), partyId);
+      newParties.push({
+        id: partyId,
         orgId,
-        partyId,
-        // A negative total is a credit note, not an order. Classifying it correctly
-        // keeps it out of the reorder rhythm, where a return would otherwise read as a
-        // purchase and reset the customer's clock.
-        docType: row.totalPaise < 0 ? 'CREDIT_NOTE' : 'INVOICE',
-        docNo: row.docNo,
-        orderedOn: row.orderedOn,
-        totalPaise: row.totalPaise,
-        status: 'DELIVERED',
+        name: row.customer.trim().replace(/\s+/g, ' '),
+        channel: 'UNKNOWN',
         sourceSystem: IMPORT_SOURCE,
-        externalRef: row.docNo,
         syncedAt: new Date(),
-      }).returning({ id: orders.id });
+      });
+    }
 
-      if (row.item) {
-        await db.insert(orderLines).values({
-          orgId,
-          orderId: order.id,
-          productId: await resolveProductId(orgId, row.item, productCache),
-          // Kept verbatim whether or not it resolved, so a mis-resolution stays
-          // auditable against what the document actually said.
-          description: row.item,
-          qty: row.qty ?? 1,
-          lineTotalPaise: row.totalPaise,
-          unitPricePaise: row.qty && row.qty > 0 ? Math.round(row.totalPaise / row.qty) : row.totalPaise,
-        });
-      }
+    const print = fingerprint(partyId, row.orderedOn, row.totalPaise);
+    if (!row.docNo && fingerprints.has(print)) {
+      result.skipped += 1;
+      continue;
+    }
+    fingerprints.add(print);
+    if (row.docNo) knownDocs.add(row.docNo.toLowerCase());
 
-      if (row.docNo) knownDocs.add(row.docNo.toLowerCase());
-      fingerprints.add(print);
-      result.created += 1;
-    } catch (err) {
-      result.failures.push({ line: row.line, reason: reasonOf(err) });
+    const orderId = crypto.randomUUID();
+    newOrders.push({
+      id: orderId,
+      orgId,
+      partyId,
+      // A negative total is a credit note, not an order. Classifying it correctly keeps
+      // it out of the reorder rhythm, where a return would otherwise read as a purchase
+      // and reset the customer's clock.
+      docType: row.totalPaise < 0 ? 'CREDIT_NOTE' : 'INVOICE',
+      docNo: row.docNo,
+      orderedOn: row.orderedOn,
+      totalPaise: row.totalPaise,
+      status: 'DELIVERED',
+      sourceSystem: IMPORT_SOURCE,
+      externalRef: row.docNo,
+      syncedAt: new Date(),
+    });
+    orderLineNumbers.push(row.line);
+
+    if (row.item) {
+      newLines.push({
+        orgId,
+        orderId,
+        productId: await resolveProductId(orgId, row.item, productCache),
+        // Kept verbatim whether or not it resolved, so a mis-resolution stays auditable
+        // against what the document actually said.
+        description: row.item,
+        qty: row.qty ?? 1,
+        lineTotalPaise: row.totalPaise,
+        unitPricePaise: row.qty && row.qty > 0 ? Math.round(row.totalPaise / row.qty) : row.totalPaise,
+      });
     }
   }
 
+  // Parties first: an order's foreign key needs its customer to exist. Lines last, for
+  // the same reason.
+  await writeBatched(parties, newParties, newParties.map(() => 0), result);
+  await writeBatched(orders, newOrders, orderLineNumbers, result);
+  await writeBatched(orderLines, newLines, newLines.map(() => 0), result);
+
+  result.created = newOrders.length - result.failures.length;
   return result;
+}
+
+/**
+ * Write rows through D1's batch API: many single-row statements, one round trip.
+ *
+ * NOT a multi-row INSERT. That was the obvious implementation and it cannot work here —
+ * D1 allows 100 bound parameters per statement, so a fifty-row insert of a thirteen-column
+ * table is 650 and is rejected. Worse, with a per-row fallback in place it would be
+ * rejected *silently*: every batch would fail, every batch would quietly retry row by row,
+ * and the "optimisation" would measure as working while doing exactly what it replaced.
+ *
+ * `db.batch()` has no such limit because each statement is separately bound.
+ */
+async function writeBatched(
+  table: SQLiteTable,
+  values: readonly Record<string, unknown>[],
+  lineNumbers: readonly number[],
+  result: ApplyResult,
+): Promise<void> {
+  for (let i = 0; i < values.length; i += STATEMENTS_PER_BATCH) {
+    const slice = values.slice(i, i + STATEMENTS_PER_BATCH);
+    if (slice.length === 0) continue;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const statements = slice.map((row) => db.insert(table as any).values(row as any)) as any;
+    try {
+      await db.batch(statements);
+    } catch {
+      // One bad row fails its whole batch and tells you nothing about which. Re-running
+      // that batch statement by statement costs fifty round trips ONCE, on the rare bad
+      // batch, and buys the client a message naming the spreadsheet line. Failing the
+      // batch with "could not be saved" would be cheaper and useless.
+      for (let j = 0; j < slice.length; j += 1) {
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await db.insert(table as any).values(slice[j] as any);
+        } catch (err) {
+          result.failures.push({ line: lineNumbers[i + j] ?? 0, reason: reasonOf(err) });
+        }
+      }
+    }
+  }
 }
 
 /**

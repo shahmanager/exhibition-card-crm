@@ -1,16 +1,18 @@
 /**
  * POST /api/interactions — record a conversation.
  *
- * Two callers, one endpoint. A manager filing a call by hand uses their session; a
- * connector (the Drive poller, when it exists) uses the internal token, because the
- * caller is a process rather than a person. Both are authenticated; neither is optional.
+ * Manager session only, today. When the Drive poller exists it will need a second path
+ * authenticated by the internal token — the caller is a process, not a person — and that
+ * path does not exist yet. Said plainly because an earlier version of this comment
+ * described it as already built, which is the kind of documentation that makes the next
+ * reader assume a security surface has been reviewed when it has never been written.
  *
  * Idempotent on `(sourceSystem, externalRef)` — see `lib/interactions/ingest.ts`. A
  * poller redelivering the same recording after a restart gets `created: false` and the
  * existing row untouched, including any match a person corrected in the meantime.
  *
  * Failure modes:
- *   - neither a manager session nor a valid internal token → 401/403
+ *   - not signed in, or not a manager                       → 401/403
  *   - missing channel, date or externalRef                 → 400 naming the field
  *   - a date that is not a date                            → 400
  */
