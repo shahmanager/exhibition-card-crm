@@ -660,3 +660,30 @@ PROOF: 232 tests + typecheck + both builds + every screen driven in a browser
 NEXT: Tally sync, Drive call ingestion, operations analytics, cost prices for margin
 RISKS: nothing deployed; connectors unbuilt; no screen has yet seen BOP's real export
 ```
+
+## 2026-08-29 — Local CodeGraph context setup
+
+Installed the signed `@colbymchenry/codegraph` 1.6.0 package globally and connected its
+single-tool MCP server to Codex, Claude Code and Gemini CLI. Existing RTK instructions,
+MCP entries, permissions, authentication settings and themes were preserved. The global
+agent files now keep CodeGraph's installer-owned marker block separate from a durable
+operating policy: use the graph for structural discovery and impact analysis, use exact
+search for literals and known files, fall back without blocking, and never let discovered
+adjacent code expand the user's task or override product decisions.
+
+The Vantage repository graph indexes 176 source files, 1,674 nodes and 4,589 edges. The
+Twenty reference graph indexes 24,391 files, 244,695 nodes and 643,341 edges. Both report
+up to date. Smoke queries traced Vantage capture/extraction/persistence and Twenty custom
+object metadata services. A temporary Vantage symbol appeared through automatic watcher
+sync and disappeared after deletion. MCP negotiation returned only
+`codegraph_explore`; Codex reports it enabled and Claude reports it connected. Gemini
+loaded the new global instructions but requires its Google login to be renewed before a
+model-level tool call can be observed.
+
+```text
+STATE: done locally; no application or production deployment involved
+CHANGED: global agent MCP/instructions; app/AGENTS.md; root .gitignore; local indexes
+PROOF: signed npm package; healthy indexes; structural queries; MCP tool list; watcher sync
+NEXT: restart the Codex desktop task; sign Gemini in if Gemini CLI will be used
+RISKS: Twenty's local index uses about 870 MB; generated databases are ignored and untracked
+```
