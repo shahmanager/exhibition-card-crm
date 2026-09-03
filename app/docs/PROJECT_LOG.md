@@ -3,6 +3,22 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-03 — C03.2 Twenty projection and sync status
+
+- Branch: `codex/c03-2-twenty-projection` (stacked on `codex/c03-1-capture-ingestion`).
+- Change: new `src/lib/crm/twenty-adapter.ts` (typed REST port, no SQL) + `src/lib/crm/project.ts` (match decisions, deferred-on-ambiguous, sync transitions); new `src/lib/db/crm.ts` + `migrations/0005_crm_outbox.sql` (additive); `POST /api/leads` batches outbox + SYNC_PENDING with the lead; new `tests/twenty-projection.test.ts`.
+- Verification: focused 5 pass / 0 fail; `npm run typecheck` clean.
+- Deployment: not deployed; migrations 0004/0005 unapplied remotely; no live Twenty call.
+- Handoff: `docs/vantage/handoffs/c03-2-twenty-projection.md` (repo root).
+
+```text
+STATE: done | not deployed
+CHANGED: crm adapter + projection lib, outbox/sync tables + migration, route batch, 5 tests
+PROOF: focused 5 pass; typecheck clean
+NEXT: C04.1 immutable evidence domain on stacked branch
+RISKS: outbox rows stay PENDING until a worker/retry claims them; no live provider test
+```
+
 ## 2026-09-03 — C03.1 replay-safe capture ingestion
 
 - Branch: `codex/c03-1-capture-ingestion` (stacked on `codex/c02-2-collector-sessions`).
