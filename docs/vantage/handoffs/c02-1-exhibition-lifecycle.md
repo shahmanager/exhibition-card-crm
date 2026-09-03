@@ -2,7 +2,8 @@
 
 Branch: `codex/c02-1-exhibition-lifecycle`
 Base: `5980f0b` (required base `0e73ebf…` absent in this checkout; vantage-platform ≠ exhibition-card-crm remote)
-Head: (filled after commit)
+Head: `81bb7218cf25f5d12ab37f964975b5f0740a0bb8`
+PR: https://github.com/shahmanager/exhibition-card-crm/pull/1 (draft, base main)
 Status: done, not deployed
 
 ## Changed
