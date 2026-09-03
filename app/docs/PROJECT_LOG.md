@@ -3,6 +3,22 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-03 — Goal 3 call ingestion end-to-end
+
+- Branch: `codex/goal3-call-ingestion` (from `a9229b4`).
+- Change: `src/lib/calls/drive.ts` (Drive port, OEM filename parsers, injectable poll) + `src/lib/calls/coverage.ts` (sentence, stale alert) + `src/lib/db/calls.ts` + `migrations/0008_call_sources.sql` (additive); `POST /api/calls/poll` (internal token), `GET`+`POST /api/calls/coverage` (manager); conversations coverage banner; `CALL_INGESTION_DRIVE.md` §§6–7 (iPhone/Android plan, audit checklist); new `tests/calls-drive-ingest.test.ts`.
+- Verification: full `npm test` 281 pass / 0 fail; `npm run typecheck` clean; `npm run build` clean (both new call routes compiled).
+- Deployment: not deployed; migration 0008 unapplied remotely; no live Drive run.
+- Handoff: `docs/vantage/handoffs/goal3-call-ingestion.md` (repo root).
+
+```text
+STATE: done | not deployed
+CHANGED: drive poll lib, coverage lib, sources table + migration, 3 routes, banner, 8 tests
+PROOF: full suite 281 pass; typecheck clean; build clean
+NEXT: integrator — fleet audit, DRIVE_ACCESS_TOKEN, remote migration, poll schedule
+RISKS: audit unperformed so coverage unknown; iPhone half needs a client decision
+```
+
 ## 2026-09-03 — Goal 6 desk design end-to-end (A3 + six screens)
 
 - Branch: `codex/goal6-finish-design` (from `d538636`, carries A1/A2 + spine work).

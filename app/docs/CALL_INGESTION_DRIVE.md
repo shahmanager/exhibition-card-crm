@@ -126,6 +126,33 @@ completeness:
 3. **Then** build the Drive connector, because by that point the filename formats and the
    real coverage are facts rather than assumptions.
 
+## 6. iPhone and Android data plan (built 2026-09-03)
+
+The team uses both (CLIENT_ANSWERS §8), so one path cannot cover the fleet:
+
+| Phone | Path | Latency | Coverage |
+|---|---|---|---|
+| Android (OEM dialer) | Always-record → Autosync/FolderSync, Wi-Fi-only → per-salesperson Drive folder → `POST /api/calls/poll` (internal token) → KV evidence + interaction | Hours | Automatic once audited |
+| iPhone | No background recording exists. iOS 18.1+ manual record (announced, lands in Notes) → salesperson uploads through manual conversation entry; otherwise the manager logs a NOTE | Manual | `IPHONE_MANUAL` — timeline states it |
+| Either, as fallback | Manager logs NOTE via the conversations screen | Manual | Always available |
+
+Rules the implementation keeps:
+
+- `call_sources` records per-collector source (`ANDROID_AUTO` / `IPHONE_MANUAL` /
+  `NONE`), folder, poll cursor and last-seen time (migration 0008, additive).
+- The conversations screen states the coverage sentence and alerts on a device silent
+  for over 3 days. Silence never renders as "no calls were made".
+- Drive file id is the idempotency key (`drive:<fileId>`); unparseable names land in
+  the unmatched queue with the filename attached, never silently attached.
+- Call audio never auto-deletes (burden-of-proof requirement, CLIENT_ANSWERS §3).
+  Retention still needs the owner's sign-off; until then nothing expires.
+
+## 7. Handset audit checklist (per device)
+
+Make · model · OS version · dialer recorder present · always-record on · sync app +
+Wi-Fi-only on · test file in Drive with parseable name · recorded source in
+`call_sources`. The audit count goes to the client before coverage is promised.
+
 ---
 
 Sources consulted 2026-08-27: [Google Play policy change on Accessibility API call
