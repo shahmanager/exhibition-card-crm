@@ -2,7 +2,8 @@
 
 Branch: `codex/c04-3-crm-read-api`
 Base: `codex/c04-2-commercial-proposals` (stacked; depends on C04.2)
-Head: (filled after commit)
+Head: `5a26fdf013f2923744ce038953ffaa74eafdb2c7`
+PR: https://github.com/shahmanager/exhibition-card-crm/pull/7 (draft, base codex/c04-2-commercial-proposals)
 Status: done, not deployed
 
 ## Changed
