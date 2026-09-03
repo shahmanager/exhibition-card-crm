@@ -2,7 +2,8 @@
 
 Branch: `codex/goal6-finish-design`
 Base: `codex/c04-3-crm-read-api` (stacked)
-Head: (filled after commit)
+Head: `dff829024265f7d31a01bf0933293be441b2dca3`
+PR: https://github.com/shahmanager/exhibition-card-crm/pull/8 (draft, base codex/c04-3-crm-read-api)
 Status: done, not deployed
 
 ## Scope finding
