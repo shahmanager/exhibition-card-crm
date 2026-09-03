@@ -64,5 +64,6 @@ test('server guards deny by default with no open mode', async () => {
   const sessionLib = await source('src/lib/auth/session.ts');
   assert.match(sessionLib, /gt\(sessions\.expiresAt/);
   const leads = await source('src/app/api/leads/route.ts');
-  assert.match(leads, /existing\[0\]\.orgId !== session\.orgId/);
+  assert.match(leads, /classifyReplay/);
+  assert.match(leads, /clientLeadId is already in use/);
 });

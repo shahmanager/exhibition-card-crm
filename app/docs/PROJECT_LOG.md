@@ -3,6 +3,22 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-03 — C04.3 CRM read APIs
+
+- Branch: `codex/c04-3-crm-read-api` (stacked on `codex/c04-2-commercial-proposals`).
+- Change: new `src/lib/crm/read.ts` (classifications, org scoping, lead view); new `GET /api/crm/leads/[id]` + `GET /api/crm/exhibitions` (manager-only, org-scoped); new `tests/crm-read-api.test.ts`. Also fixed a stale C02.2 static assertion left by the C03.1 route refactor.
+- Verification: full `npm test` 273 pass / 0 fail; `npm run typecheck` clean; `npm run build` clean.
+- Deployment: not deployed; no migration in this slice.
+- Handoff: `docs/vantage/handoffs/c04-3-crm-read-api.md` (repo root).
+
+```text
+STATE: done | not deployed
+CHANGED: crm read lib, 2 read routes, 6 tests, 1 stale-assertion fix
+PROOF: full suite 273 pass; typecheck clean; build clean
+NEXT: integrator — apply migrations 0004-0007, wire projection worker, live provider test
+RISKS: SPEC_API frozen text not updated; outbox/proposal writes await a worker
+```
+
 ## 2026-09-03 — C04.2 commercial proposals
 
 - Branch: `codex/c04-2-commercial-proposals` (stacked on `codex/c04-1-evidence-domain`).
