@@ -2,7 +2,8 @@
 
 Branch: `codex/goal3-call-ingestion`
 Base: `codex/goal6-finish-design` (stacked)
-Head: (filled after commit)
+Head: `06755971a3e1f8b6f34da30b3b225aaf56311e9f`
+PR: https://github.com/shahmanager/exhibition-card-crm/pull/9 (draft, base codex/goal6-finish-design)
 Status: done, not deployed
 
 ## Phone data plan
