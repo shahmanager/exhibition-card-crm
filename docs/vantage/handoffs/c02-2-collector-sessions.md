@@ -2,7 +2,8 @@
 
 Branch: `codex/c02-2-collector-sessions`
 Base: `codex/c02-1-exhibition-lifecycle` (stacked; depends on C02.1)
-Head: (filled after commit)
+Head: `7738cfcdece4f5f5f39937470e9f529a16d6618e`
+PR: https://github.com/shahmanager/exhibition-card-crm/pull/2 (draft, base codex/c02-1-exhibition-lifecycle)
 Status: done, not deployed
 
 ## Changed
