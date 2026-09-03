@@ -2,7 +2,8 @@
 
 Branch: `codex/c03-2-twenty-projection`
 Base: `codex/c03-1-capture-ingestion` (stacked; depends on C03.1)
-Head: (filled after commit)
+Head: `24a7ac466d7f8f352dc86b643b82bb372ea8f706`
+PR: https://github.com/shahmanager/exhibition-card-crm/pull/4 (draft, base codex/c03-1-capture-ingestion)
 Status: done, not deployed
 
 ## Changed
