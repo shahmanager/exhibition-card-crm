@@ -2,7 +2,8 @@
 
 Branch: `codex/c04-1-evidence-domain`
 Base: `codex/c03-2-twenty-projection` (stacked; depends on C03.2)
-Head: (filled after commit)
+Head: `d93f3fb175bce64152728ab9aa3b53285655542b`
+PR: https://github.com/shahmanager/exhibition-card-crm/pull/5 (draft, base codex/c03-2-twenty-projection)
 Status: done, not deployed
 
 ## Changed
