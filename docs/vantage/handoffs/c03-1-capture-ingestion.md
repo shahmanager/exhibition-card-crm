@@ -2,7 +2,8 @@
 
 Branch: `codex/c03-1-capture-ingestion`
 Base: `codex/c02-2-collector-sessions` (stacked; depends on C02.2)
-Head: (filled after commit)
+Head: `1d33d45c1e85903d2c704df9153ca8c9e4360740`
+PR: https://github.com/shahmanager/exhibition-card-crm/pull/3 (draft, base codex/c02-2-collector-sessions)
 Status: done, not deployed
 
 ## Changed
