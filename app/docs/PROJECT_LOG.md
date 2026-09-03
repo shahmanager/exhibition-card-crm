@@ -3,6 +3,22 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-03 — C04.2 commercial proposals
+
+- Branch: `codex/c04-2-commercial-proposals` (stacked on `codex/c04-1-evidence-domain`).
+- Change: new `src/lib/commercial/proposals.ts` (zod schema, EMPTY/INVALID outcomes, versioned corrections, fixture provider); new `src/lib/db/proposals.ts` + `migrations/0007_proposals.sql` (additive); new `tests/commercial-proposals.test.ts`.
+- Verification: focused 7 pass / 0 fail; `npm run typecheck` clean.
+- Deployment: not deployed; migration 0007 unapplied remotely; no live model run.
+- Handoff: `docs/vantage/handoffs/c04-2-commercial-proposals.md` (repo root).
+
+```text
+STATE: done | not deployed
+CHANGED: proposals lib, runs/versions tables + migration, 7 tests
+PROOF: focused 7 pass; typecheck clean
+NEXT: C04.3 CRM read APIs on stacked branch
+RISKS: proposal persistence wiring still open; fixture-only, no live Gemini claim
+```
+
 ## 2026-09-03 — C04.1 immutable evidence domain
 
 - Branch: `codex/c04-1-evidence-domain` (stacked on `codex/c03-2-twenty-projection`).
