@@ -2,7 +2,8 @@
 
 Branch: `codex/c04-2-commercial-proposals`
 Base: `codex/c04-1-evidence-domain` (stacked; depends on C04.1)
-Head: (filled after commit)
+Head: `788204fe5a9c7193a0a08a056ffd05419003b567`
+PR: https://github.com/shahmanager/exhibition-card-crm/pull/6 (draft, base codex/c04-1-evidence-domain)
 Status: done, not deployed
 
 ## Changed
