@@ -5,6 +5,8 @@ import { db } from '@/lib/db';
 import { events, leadAssets, leads, users } from '@/lib/db/schema';
 import { captureReceipts } from '@/lib/db/captures';
 import { crmOutbox, crmSyncState } from '@/lib/db/crm';
+import { evidenceItems } from '@/lib/db/evidence';
+import { assertSingleCaptureScope, dedupeEvidenceRefs, evidenceKindForAsset, parseEvidenceRef } from '@/lib/evidence/items';
 import { buildAssetKey, captureReceipt, classifyReplay, isCaptureUuid } from '@/lib/captures/ingest';
 import { requireUser, requireManager } from '@/lib/api/guard';
 import { CollectorDenial, assertExhibitionScope } from '@/lib/auth/collector-scope';
@@ -71,6 +73,25 @@ export const POST = handle(async (req) => {
   const statements: any[] = [insertLead];
   for (const asset of body.assets) {
     statements.push(db.insert(leadAssets).values({ id: crypto.randomUUID(), leadId, kind: asset.kind, storageKey: asset.storageKey, mimeType: asset.mimeType, bytes: asset.bytes }));
+  }
+  const evidenceRefs = dedupeEvidenceRefs(
+    body.assets.map((asset: any) => parseEvidenceRef({
+      kind: evidenceKindForAsset(asset.kind),
+      storageKey: asset.storageKey,
+      mimeType: asset.mimeType,
+      bytes: asset.bytes,
+    })),
+  );
+  try {
+    assertSingleCaptureScope(evidenceRefs, body.clientLeadId);
+  } catch (e) {
+    throw new ApiFailure('INVALID_INPUT', e instanceof Error ? e.message : 'Invalid evidence scope.');
+  }
+  for (const ref of evidenceRefs) {
+    statements.push(db.insert(evidenceItems).values({
+      id: crypto.randomUUID(), orgId: session.orgId, leadId, clientLeadId: body.clientLeadId,
+      kind: ref.kind, storageKey: ref.storageKey, mimeType: ref.mimeType, bytes: ref.bytes,
+    }));
   }
   statements.push(db.insert(captureReceipts).values({
     clientLeadId: body.clientLeadId, orgId: session.orgId, leadId,
