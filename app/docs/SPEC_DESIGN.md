@@ -158,11 +158,15 @@ hatch rather than a percentage nobody can calibrate; a determinate capture check
 stages; a corrections table that feeds the next extraction plus a removable "Learned from
 you" panel; and a persisted density toggle at 32/40/48px.
 
-### Deliberately unfinished
+### Deliberately unfinished (updated 2026-09-03 — six screens migrated)
 
-1. The lead workspace, review, Ask, day report, team and settings still carry the old
+1. ~~The lead workspace, review, Ask, day report, team and settings still carry the old
    treatment and legacy uppercase micro-labels. They migrate with the screens that own
-   them, not in a sweep.
+   them, not in a sweep.~~ Done: all six verified on tokens with sentence-case metadata
+   (`tests/desk-dashboard-views.test.ts` guards 13 surfaces). Each carries one hero
+   figure: lead score (workspace), remaining count (review), total leads (day report),
+   today's captures (team), steps left (settings). Ask has no numeric content; its
+   display title is the focal element.
 2. `title` (28px) and `label` are unchanged and still carry Collect Mode and sign-in.
 3. Collect Mode's only change from the retune is control radius 12 → 8, inherited from
    the shared token. Sizes, positions, copy and contrast are untouched; its source has
