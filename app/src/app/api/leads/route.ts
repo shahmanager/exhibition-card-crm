@@ -4,6 +4,7 @@ import { after } from 'next/server';
 import { db } from '@/lib/db';
 import { events, leadAssets, leads, users } from '@/lib/db/schema';
 import { requireUser, requireManager } from '@/lib/api/guard';
+import { CollectorDenial, assertExhibitionScope } from '@/lib/auth/collector-scope';
 import { ApiFailure, handle, ok } from '@/lib/api/respond';
 import { listLeadSummaries } from '@/lib/leads/queries';
 import { processLead } from '@/lib/ai/pipeline';
@@ -45,8 +46,14 @@ export const POST = handle(async (req) => {
     await db.update(users).set({ lastSyncAt: now }).where(and(eq(users.id, session.user.id), eq(users.orgId, session.orgId)));
     return ok({ id: existing[0].id }, 200);
   }
-  const active = await db.select({ id: events.id }).from(events).where(and(eq(events.orgId, session.orgId), eq(events.isActive, true))).limit(1);
+  const active = await db.select({ id: events.id, orgId: events.orgId }).from(events).where(and(eq(events.orgId, session.orgId), eq(events.isActive, true))).limit(1);
   if (!active[0]) throw new ApiFailure('CONFLICT', 'No active event is configured.');
+  try {
+    assertExhibitionScope(session.orgId, active[0]);
+  } catch (e) {
+    if (e instanceof CollectorDenial) throw new ApiFailure('FORBIDDEN', e.message);
+    throw e;
+  }
   const leadId = crypto.randomUUID();
   const insertLead = db.insert(leads).values({
     id: leadId, orgId: session.orgId, eventId: active[0].id, clientLeadId: body.clientLeadId,
