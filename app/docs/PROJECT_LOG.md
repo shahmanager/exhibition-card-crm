@@ -3,6 +3,23 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-03 — C02.1 exhibition persistence and lifecycle
+
+- Branch: `codex/c02-1-exhibition-lifecycle` (from `5980f0b`; required base `0e73ebf…` absent — checkout remote is exhibition-card-crm, not vantage-platform).
+- Change: new `src/lib/exhibitions/lifecycle.ts` (range validation, single-active invariant, org-scoped capture resolution, `attributeServerDay` separating server receivedAt from device capturedAt with skew); `POST`/`PATCH /api/events` validate through it; new `tests/exhibition-lifecycle.test.ts`.
+- Reason: first slice of the CRM/CardDesk ingestion spine; exhibition lifecycle and IST day attribution must exist before collector scoping and capture ingestion.
+- Verification: full `npm test` 237 pass / 0 fail; `npm run typecheck` clean.
+- Deployment: not deployed; no migration; D1/Worker untouched.
+- Handoff: `docs/vantage/handoffs/c02-1-exhibition-lifecycle.md` (repo root).
+
+```text
+STATE: done | not deployed
+CHANGED: exhibitions lifecycle lib, event route validation, 5 tests
+PROOF: npm test 237 pass; typecheck clean
+NEXT: C02.2 scoped collector sessions/credentials on stacked branch
+RISKS: base-SHA mismatch recorded; schema TEXT dates validated at API only
+```
+
 ## 2026-08-29 — Correct platform mission and Twenty foundation policy
 
 - Branch: `codex/desk-redesign-foundation`
