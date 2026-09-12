@@ -22,7 +22,7 @@ import { useState, useCallback } from 'react';
 import { ZoomIn, RefreshCw, AlertCircle, ArrowLeft, PackageSearch, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { CardExtraction, Lead, PipelineStage } from '@/types';
+import type { Bop360SyncStatus, CardExtraction, Lead, PipelineStage } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TemperaturePill } from '@/components/ui/temperature-pill';
@@ -59,11 +59,20 @@ function InsightList({ label, items }: { label: string; items: string[] | undefi
   );
 }
 
+function Bop360SyncState({ status, reason }: { status: Bop360SyncStatus | null; reason: string | null }) {
+  if (status === 'LINKED') return <span className="text-success">Linked to BOP360 CRM</span>;
+  if (status === 'SENT') return <span className="text-text-muted">Sent — CRM link pending</span>;
+  if (status === 'FAILED') return <span className="text-danger">Sync failed: {reason ?? 'unknown error'}</span>;
+  return <span className="text-text-muted">Not connected</span>;
+}
+
 export function LeadDetail({ initialLead }: { initialLead: Lead }) {
   const router = useRouter();
   const [lead, setLead] = useState<Lead>(initialLead);
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [syncRetrying, setSyncRetrying] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -103,6 +112,29 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
       setRetryError(err instanceof Error ? err.message : 'Retry failed');
     } finally {
       setRetrying(false);
+    }
+  }
+
+  async function handleBop360Retry() {
+    setSyncRetrying(true);
+    setSyncError(null);
+    try {
+      const res = await fetch(`/api/leads/${lead.id}/bop360-retry`, { method: 'POST' });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.message ?? `HTTP ${res.status}`);
+      setLead((prev) => ({
+        ...prev,
+        bop360Sync: {
+          status: body.status,
+          bop360CaptureId: body.captureId ?? prev.bop360Sync?.bop360CaptureId ?? null,
+          attempts: (prev.bop360Sync?.attempts ?? 0) + 1,
+          lastError: null,
+        },
+      }));
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'BOP360 sync failed');
+    } finally {
+      setSyncRetrying(false);
     }
   }
 
@@ -614,6 +646,26 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
                 <dt className="text-label uppercase text-text-muted">Stage</dt>
                 <dd className="text-body text-text">{lead.stage}</dd>
               </div>
+              {lead.processingStatus === 'DONE' && (
+                <div>
+                  <dt className="text-label uppercase text-text-muted">BOP360 sync</dt>
+                  <dd className="text-body text-text">
+                    <Bop360SyncState
+                      status={lead.bop360Sync?.status ?? null}
+                      reason={lead.bop360Sync?.lastError ?? null}
+                    />
+                    {lead.bop360Sync?.status === 'FAILED' && (
+                      <span className="mt-1.5 flex flex-col items-start gap-1">
+                        {syncError && <span className="text-label text-danger">{syncError}</span>}
+                        <Button variant="secondary" size="sm" onClick={handleBop360Retry} disabled={syncRetrying}>
+                          <RefreshCw size={14} strokeWidth={1.5} className={syncRetrying ? 'animate-spin' : ''} />
+                          {syncRetrying ? 'Retrying…' : 'Retry BOP360 sync'}
+                        </Button>
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
             </dl>
           </div>
 

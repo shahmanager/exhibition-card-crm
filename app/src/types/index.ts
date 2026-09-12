@@ -169,6 +169,17 @@ export interface Lead {
 
   assets: LeadAsset[];
   activities: LeadActivity[];
+  /** BOP360 bridge state. Null when no forward was ever attempted. */
+  bop360Sync?: Bop360SyncState | null;
+}
+
+export type Bop360SyncStatus = 'PENDING' | 'SENT' | 'LINKED' | 'FAILED';
+
+export interface Bop360SyncState {
+  status: Bop360SyncStatus;
+  bop360CaptureId: string | null;
+  attempts: number;
+  lastError: string | null;
 }
 
 export interface LeadActivity {

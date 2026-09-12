@@ -1,7 +1,7 @@
 import { getSignedUrl } from '@/lib/storage';
 import { and, asc, desc, eq, like, lt, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
-import { leadActivities, leadAssets, leads } from '@/lib/db/schema';
+import { bop360Sync, leadActivities, leadAssets, leads } from '@/lib/db/schema';
 import type { ConversationInsight } from '@/types';
 
 const limitMax = 200;
@@ -108,9 +108,10 @@ export async function listLeadSummaries(orgId: string, params: URLSearchParams) 
 export async function getLead(orgId: string, id: string) {
   const [lead] = await db.select().from(leads).where(and(eq(leads.id, id), eq(leads.orgId, orgId)));
   if (!lead) return null;
-  const [assets, activities] = await Promise.all([
+  const [assets, activities, syncRows] = await Promise.all([
     db.select().from(leadAssets).where(eq(leadAssets.leadId, id)).orderBy(asc(leadAssets.createdAt)),
     db.select().from(leadActivities).where(eq(leadActivities.leadId, id)).orderBy(asc(leadActivities.createdAt)),
+    db.select().from(bop360Sync).where(eq(bop360Sync.leadId, id)),
   ]);
   const signedAssets = await Promise.all(assets.map(async (asset) => ({
     ...asset,
@@ -124,6 +125,14 @@ export async function getLead(orgId: string, id: string) {
     createdAt: lead.createdAt.toISOString(),
     updatedAt: lead.updatedAt.toISOString(),
     assets: signedAssets,
+    bop360Sync: syncRows[0]
+      ? {
+          status: syncRows[0].status,
+          bop360CaptureId: syncRows[0].bop360CaptureId,
+          attempts: syncRows[0].attempts,
+          lastError: syncRows[0].lastError,
+        }
+      : null,
     activities: activities.map((activity) => ({
       ...activity,
       createdAt: activity.createdAt.toISOString(),
