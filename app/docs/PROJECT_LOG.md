@@ -24,7 +24,7 @@ state, and continuation context. Commit ids may be filled after commit when nece
 STATE: implemented, not deployed
 CHANGED: bop360 forward/mapping/sync/retry/UI + docs + additive migration
 PROOF: 61 tests + typecheck + Next build, all passing in this worktree
-NEXT: push branch, open draft PR after BOP360 counterpart
+NEXT: review draft PR https://github.com/shahmanager/exhibition-card-crm/pull/10 after BOP360 PR https://github.com/shahmanager/360BOP/pull/28 merges
 RISKS: live proof needs staging; session issuance/rotation is a manager operation
 ```
 
