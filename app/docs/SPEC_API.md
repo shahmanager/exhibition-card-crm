@@ -42,6 +42,7 @@ query, headers, card text, model output, or provider payload.
 | `PATCH /api/leads/[id]` | Manager | edit allowed extraction/insight/stage/verified/note fields + activity |
 | `DELETE /api/leads/[id]` | Manager | delete activities/assets/lead, then associated KV objects |
 | `POST /api/leads/[id]/retry` | Manager | reset/restart bounded processing |
+| `POST /api/leads/[id]/bop360-retry` | Manager | resubmit a DONE lead to BOP360; replay-safe on `clientLeadId`, records SENT/LINKED/FAILED in `bop360_sync` (see `BOP360_BRIDGE.md`) |
 | `POST /api/leads/[id]/merge` | Manager | merge duplicate according to route contract |
 | `POST /api/leads/[id]/activities` | Manager | append human CRM note |
 | `POST /api/leads/[id]/draft-followup` | Manager | return editable WhatsApp/email draft; never send |

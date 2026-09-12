@@ -3,6 +3,31 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-12 — BOP360 bridge adapter (not deployed)
+
+- Branch: `codex/bop360-bridge` from `f3c1f27`; BOP360 counterpart
+  `codex/p1-carddesk-live-bridge` from `a1fc34b5` (merge BOP360 first).
+- Change: thin server-side forward of DONE leads to BOP360
+  `POST /vantage/v1/captures` with `clientLeadId` as `captureUuid`; sync
+  state in new `bop360_sync` table (migration 0002, additive); manager-only
+  `POST /api/leads/[id]/bop360-retry`; lead-detail sync badge with retry.
+  Reuses pipeline, queue, retry, and D1/KV persistence; no second
+  extraction, no Twenty calls from CardDesk.
+- Reason: BOP360 accepts collector sessions on ingest; CRM linking stays
+  server-side exactly once. See `docs/BOP360_BRIDGE.md`, `SPEC_API.md`, ADR-005.
+- Verification: 17 focused + 61 full tests pass; `tsc --noEmit` passes;
+  `next build` passes with `/api/leads/[id]/bop360-retry` in the route table.
+- Deployment: not deployed. No remote migration applied; no secrets rotated.
+  Remote D1 0002 + `BOP360_*` secrets need explicit approval at deploy time.
+
+```text
+STATE: implemented, not deployed
+CHANGED: bop360 forward/mapping/sync/retry/UI + docs + additive migration
+PROOF: 61 tests + typecheck + Next build, all passing in this worktree
+NEXT: push branch, open draft PR after BOP360 counterpart
+RISKS: live proof needs staging; session issuance/rotation is a manager operation
+```
+
 ## 2026-08-26 — Night release deployed
 
 - Runtime source commit: `760e41c`
