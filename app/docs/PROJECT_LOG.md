@@ -3,6 +3,22 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-03 — C02.2 scoped collector sessions/credentials
+
+- Branch: `codex/c02-2-collector-sessions` (stacked on `codex/c02-1-exhibition-lifecycle`).
+- Change: new `src/lib/auth/collector-scope.ts` (expired/revoked → UNAUTHENTICATED, disabled → FORBIDDEN, wrong-exhibition → FORBIDDEN); `POST /api/leads` pins exhibition scope; new `tests/collector-sessions.test.ts`.
+- Verification: focused `npx tsx --test tests/collector-sessions.test.ts` 6 pass / 0 fail; `npm run typecheck` clean.
+- Deployment: not deployed; no migration.
+- Handoff: `docs/vantage/handoffs/c02-2-collector-sessions.md` (repo root).
+
+```text
+STATE: done | not deployed
+CHANGED: collector scope lib, leads scope pin, 6 tests
+PROOF: focused 6 pass; typecheck clean
+NEXT: C03.1 replay-safe capture ingestion on stacked branch
+RISKS: expiry still enforced in getSession; lib pins codes for future callers
+```
+
 ## 2026-09-03 — C02.1 exhibition persistence and lifecycle
 
 - Branch: `codex/c02-1-exhibition-lifecycle` (from `5980f0b`; required base `0e73ebf…` absent — checkout remote is exhibition-card-crm, not vantage-platform).
