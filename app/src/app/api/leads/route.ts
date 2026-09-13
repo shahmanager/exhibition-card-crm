@@ -4,6 +4,7 @@ import { after } from 'next/server';
 import { db } from '@/lib/db';
 import { events, leadAssets, leads, users } from '@/lib/db/schema';
 import { captureReceipts } from '@/lib/db/captures';
+import { crmOutbox, crmSyncState } from '@/lib/db/crm';
 import { buildAssetKey, captureReceipt, classifyReplay, isCaptureUuid } from '@/lib/captures/ingest';
 import { requireUser, requireManager } from '@/lib/api/guard';
 import { CollectorDenial, assertExhibitionScope } from '@/lib/auth/collector-scope';
@@ -75,6 +76,13 @@ export const POST = handle(async (req) => {
     clientLeadId: body.clientLeadId, orgId: session.orgId, leadId,
     receivedAt: receipt.receivedAt, deviceCapturedAt: receipt.deviceCapturedAt,
     clockSkewMs: receipt.clockSkewMs, serverDay: receipt.serverDay,
+  }));
+  statements.push(db.insert(crmOutbox).values({
+    id: crypto.randomUUID(), orgId: session.orgId, leadId, clientLeadId: body.clientLeadId,
+    operation: 'UPSERT_COMPANY_PERSON', status: 'PENDING',
+  }));
+  statements.push(db.insert(crmSyncState).values({
+    clientLeadId: body.clientLeadId, orgId: session.orgId, leadId, status: 'SYNC_PENDING',
   }));
   statements.push(db.update(users).set({ lastSyncAt: now }).where(and(eq(users.id, session.user.id), eq(users.orgId, session.orgId))));
   // A D1 batch is atomic and uses one database round trip, keeping capture under the
