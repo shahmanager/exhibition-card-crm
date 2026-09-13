@@ -3,6 +3,31 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-12 — BOP360 bridge adapter (not deployed)
+
+- Branch: `codex/bop360-bridge` from `f3c1f27`; BOP360 counterpart
+  `codex/p1-carddesk-live-bridge` from `a1fc34b5` (merge BOP360 first).
+- Change: thin server-side forward of DONE leads to BOP360
+  `POST /vantage/v1/captures` with `clientLeadId` as `captureUuid`; sync
+  state in new `bop360_sync` table (migration 0002, additive); manager-only
+  `POST /api/leads/[id]/bop360-retry`; lead-detail sync badge with retry.
+  Reuses pipeline, queue, retry, and D1/KV persistence; no second
+  extraction, no Twenty calls from CardDesk.
+- Reason: BOP360 accepts collector sessions on ingest; CRM linking stays
+  server-side exactly once. See `docs/BOP360_BRIDGE.md`, `SPEC_API.md`, ADR-005.
+- Verification: 17 focused + 61 full tests pass; `tsc --noEmit` passes;
+  `next build` passes with `/api/leads/[id]/bop360-retry` in the route table.
+- Deployment: not deployed. No remote migration applied; no secrets rotated.
+  Remote D1 0002 + `BOP360_*` secrets need explicit approval at deploy time.
+
+```text
+STATE: implemented, not deployed
+CHANGED: bop360 forward/mapping/sync/retry/UI + docs + additive migration
+PROOF: 61 tests + typecheck + Next build, all passing in this worktree
+NEXT: review draft PR https://github.com/shahmanager/exhibition-card-crm/pull/10 after BOP360 PR https://github.com/shahmanager/360BOP/pull/28 merges
+RISKS: live proof needs staging; session issuance/rotation is a manager operation
+```
+
 ## 2026-08-26 — Night release deployed
 
 - Runtime source commit: `760e41c`
@@ -85,3 +110,23 @@ RISKS: OCR remains probabilistic; existing leads do not backfill automatically
   configuration boundaries.
 
 This summary is historical context; inspect Git commits/tests for exact implementation.
+## 2026-09-13 — CardDesk bridge retry hardening
+
+- Branch: `codex/bop360-bridge`
+- Change: `recordSyncToDb` now writes `bop360_sync` with one SQLite/D1 `onConflictDoUpdate`; concurrent pipeline/manual retries cannot collide on lead primary key, attempts increment atomically, and known capture/error values are retained when omitted by replay.
+- Reason: integrator review found read-then-insert race.
+- Files: `src/lib/bop360/forward.ts`, `tests/bop360-wiring.test.ts`.
+- Verification: `npm test -- --test-name-pattern='bridge|sync'` exit 0 (62/62); `npm run typecheck` exit 0; `npm run build` exit 0; `npm run cf:build` exit 1 on Windows OpenNext symlink/BUILD_ID tooling failure (`EPERM` then `ENOENT`), before deploy.
+- Deployment: not deployed; no remote DB changed.
+- Follow-up: configure server-only `BOP360_API_BASE_URL`, `BOP360_EXHIBITION_ID`, `BOP360_COLLECTOR_SESSION_ID` in deployment environment.
+
+STATE: done | partial | blocked | not deployed
+CHANGED: Atomic bop360_sync upsert + regression guard.
+PROOF: focused tests/typecheck/Next build pass; Cloudflare build Windows tooling failure documented above.
+NEXT: Merge PR #10 after CI green; run one redacted capture/replay in staging.
+RISKS: Runtime BOP360/Twenty config and remote staging behavior remain unverified locally.
+
+2026-09-13 correction: successful bridge retry now clears stale `last_error` while
+preserving capture ID and atomically incrementing attempts. Cloudflare check failures
+are repository-wide (PRs #1–#10 fail immediately); local Next build passes, while
+OpenNext Windows failure is reused `node_modules`/symlink plus win32 sharp tooling.

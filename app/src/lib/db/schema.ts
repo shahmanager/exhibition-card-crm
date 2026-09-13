@@ -76,3 +76,17 @@ export const leadActivities = sqliteTable('lead_activities', {
   authorId: text('author_id').references(() => users.id), authorName: text('author_name').notNull(),
   kind: text('kind', { enum: ['NOTE', 'SYSTEM'] }).notNull(), body: text('body').notNull(), createdAt: createdAt(),
 }, (t) => [index('lead_activities_lead_idx').on(t.leadId, t.createdAt)]);
+
+/**
+ * BOP360 bridge sync state (migration 0002). One row per lead, written only
+ * when a forward to BOP360 is attempted. CardDesk processing status is
+ * untouched: a SENT/FAILED bridge row never changes PENDING/DONE/FAILED.
+ */
+export const bop360Sync = sqliteTable('bop360_sync', {
+  leadId: text('lead_id').primaryKey().references(() => leads.id, { onDelete: 'cascade' }),
+  status: text('status', { enum: ['PENDING', 'SENT', 'LINKED', 'FAILED'] }).default('PENDING').notNull(),
+  bop360CaptureId: text('bop360_capture_id'),
+  attempts: integer('attempts').default(0).notNull(),
+  lastError: text('last_error'),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).$defaultFn(() => new Date()).notNull(),
+}, (t) => [index('bop360_sync_status_idx').on(t.status)]);

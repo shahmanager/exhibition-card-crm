@@ -23,6 +23,7 @@ import { CardExtraction, ConversationInsight, ProcessingStatus } from '@/types';
 import { extractCardImage } from './card-extraction';
 import { transcribeAudioNote, structureConversation } from './conversation';
 import { detectDuplicateLead } from './duplicate';
+import { forwardLeadToBop360 } from '../bop360/forward';
 import { getObject } from '../storage';
 import { readAfterWrite } from '../storage/read-after-write';
 
@@ -254,6 +255,20 @@ export async function processLead(leadId: string): Promise<ProcessLeadResult> {
       `[AI Pipeline] Completed lead ${leadId}: status=${finalStatus} needsReview=${needsReview} ` +
       `duplicate=${duplicateResult.isDuplicate ? duplicateResult.duplicateOfLeadId : 'none'}`
     );
+
+    if (isUsable) {
+      // Bridge forward, never processing: a BOP360 outage must not flip a
+      // DONE lead to FAILED. Failures land in bop360_sync as FAILED with a
+      // retryable reason; the bop360-retry route reuses the same function.
+      try {
+        const forwarded = await forwardLeadToBop360(leadId);
+        if (!forwarded.ok && !forwarded.skipped) {
+          console.error(`[AI Pipeline] BOP360 forward failed for lead ${leadId}: ${forwarded.error}`);
+        }
+      } catch (forwardErr) {
+        console.error(`[AI Pipeline] BOP360 forward threw for lead ${leadId}:`, forwardErr);
+      }
+    }
 
     return {
       success: isUsable,
