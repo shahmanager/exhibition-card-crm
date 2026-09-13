@@ -3,6 +3,22 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-03 — C04.1 immutable evidence domain
+
+- Branch: `codex/c04-1-evidence-domain` (stacked on `codex/c03-2-twenty-projection`).
+- Change: new `src/lib/evidence/items.ts` (kinds, blob rejection, dedup, single-capture scope); new `src/lib/db/evidence.ts` + `migrations/0006_evidence.sql` (additive, UNIQUE storage_key); `POST /api/leads` batches evidence rows; new `tests/evidence-domain.test.ts`.
+- Verification: focused 6 pass / 0 fail; `npm run typecheck` clean.
+- Deployment: not deployed; migration 0006 unapplied remotely.
+- Handoff: `docs/vantage/handoffs/c04-1-evidence-domain.md` (repo root).
+
+```text
+STATE: done | not deployed
+CHANGED: evidence lib, table + migration, route batch, 6 tests
+PROOF: focused 6 pass; typecheck clean
+NEXT: C04.2 structured extraction + commercial proposals on stacked branch
+RISKS: WRITTEN_NOTE rows from AI handwriting not yet written; evidence has no read API yet (C04.3)
+```
+
 ## 2026-09-03 — C03.2 Twenty projection and sync status
 
 - Branch: `codex/c03-2-twenty-projection` (stacked on `codex/c03-1-capture-ingestion`).
