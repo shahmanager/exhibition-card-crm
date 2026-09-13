@@ -243,6 +243,9 @@ test('figure sizes are standalone utilities, so tailwind-merge cannot drop them'
     'src/components/desk/TodayBrief.tsx',
     'src/components/desk/LeadTableRow.tsx',
     'src/components/desk/LeadsClient.tsx',
+    'src/app/(desk)/report/day/page.tsx',
+    'src/app/(desk)/review/components/ReviewClient.tsx',
+    'src/app/(desk)/team/TeamPageClient.tsx',
     'tailwind.config.ts',
   ];
   for (const file of files) {

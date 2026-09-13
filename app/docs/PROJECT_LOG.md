@@ -3,6 +3,23 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-03 — Goal 6 desk design end-to-end (A3 + six screens)
+
+- Branch: `codex/goal6-finish-design` (from `d538636`, carries A1/A2 + spine work).
+- Finding: the six "old treatment" screens were already on tokens — verified, not assumed. LeadDetail matches the SPEC information architecture, so A3 needed no restructure.
+- Change: no-caps guard extended to 13 surfaces; day report hero (total leads) + ledger grid-break rule; review hero (remaining count); team hero (today's captures); `text-figure-*` guard extended to new FigureText users; SPEC_DESIGN + PROJECT_STATUS updated.
+- Verification: full `npm test` 273 pass / 0 fail; `npm run typecheck` clean; `npm run build` clean.
+- Deployment: not deployed.
+- Handoff: `docs/vantage/handoffs/goal6-desk-design.md` (repo root).
+
+```text
+STATE: done | not deployed
+CHANGED: 3 screen heroes, 1 grid-break, 2 guard extensions, 2 doc updates
+PROOF: full suite 273 pass; typecheck clean; build clean
+NEXT: integrator — visual review + viewport screenshots; keyboard layer still open
+RISKS: no browser/visual check here; Collect Mode untouched by design
+```
+
 ## 2026-09-03 — C04.3 CRM read APIs
 
 - Branch: `codex/c04-3-crm-read-api` (stacked on `codex/c04-2-commercial-proposals`).

@@ -140,6 +140,13 @@ test('redesigned desk surfaces do not reintroduce all-caps micro-labels', async 
     'src/components/desk/LeadTableRow.tsx',
     'src/components/desk/LeadCard.tsx',
     'src/components/desk/SummaryStrip.tsx',
+    'src/components/desk/LeadDetail.tsx',
+    'src/components/desk/TeamCard.tsx',
+    'src/app/(desk)/review/components/ReviewClient.tsx',
+    'src/app/(desk)/ask/components/AskClient.tsx',
+    'src/app/(desk)/report/day/page.tsx',
+    'src/app/(desk)/team/TeamPageClient.tsx',
+    'src/app/(desk)/settings/page.tsx',
   ];
   for (const file of files) {
     const text = await source(file);

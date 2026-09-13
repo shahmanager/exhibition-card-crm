@@ -174,14 +174,21 @@ Done (`codex/desk-redesign-foundation`, local only):
 - All leads (`/leads`) — the summary strip that doubles as the saved-view selector, one
   dominant table in the SPEC column order, designed empty/loading/capped/failed states.
 - One shared lead feed, so the brief and the table cannot disagree.
+- A3 lead workspace — verified against the SPEC information architecture
+  (identity → commercial brief → stage → details → intelligence → actions → timeline →
+  rail → delete); lead score is the screen's one hero figure.
+- Review, Ask, day report, team, settings — verified on tokens with sentence-case
+  metadata (13-surface guard in `tests/desk-dashboard-views.test.ts`); one hero figure
+  each (remaining count, total leads, today's captures, steps left; Ask has no numeric
+  content). Day report carries the ledger grid-break rule.
 
 Outstanding for Goal 6:
 
-- A3 lead workspace — still on the old treatment and now visibly inconsistent with
-  Today and All leads. This is the next design slice.
-- Then review, Ask, day report, team and settings.
-- Uppercase micro-labels and the legacy `title`/`label` type tokens still live on those
-  six screens.
+- Visual review against the craft rules that need eyes, not tests (grid-break rhythm
+  per screen, material grain, asymmetric motion feel) plus viewport screenshots at 390,
+  768, 1024, 1440 — manual, belongs to the user until delegated.
+- `title`/`label` type tokens still carry Collect Mode and sign-in (SPEC_DESIGN §2).
+- Console keyboard layer (⌘K, arrows, single-key stage changes) — recommended, not built.
 
 Target: premium Salesforce/Zoho-level information architecture with simpler scanning,
 stronger taste, less visual noise, and contextual AI. It must feel intentionally
