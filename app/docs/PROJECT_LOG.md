@@ -125,3 +125,8 @@ CHANGED: Atomic bop360_sync upsert + regression guard.
 PROOF: focused tests/typecheck/Next build pass; Cloudflare build Windows tooling failure documented above.
 NEXT: Merge PR #10 after CI green; run one redacted capture/replay in staging.
 RISKS: Runtime BOP360/Twenty config and remote staging behavior remain unverified locally.
+
+2026-09-13 correction: successful bridge retry now clears stale `last_error` while
+preserving capture ID and atomically incrementing attempts. Cloudflare check failures
+are repository-wide (PRs #1–#10 fail immediately); local Next build passes, while
+OpenNext Windows failure is reused `node_modules`/symlink plus win32 sharp tooling.

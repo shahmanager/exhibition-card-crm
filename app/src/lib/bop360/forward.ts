@@ -106,7 +106,7 @@ async function recordSyncToDb(row: { leadId: string; status: Bop360SyncStatus; c
       status: row.status,
       bop360CaptureId: row.captureId ? sql`excluded.bop360_capture_id` : bop360Sync.bop360CaptureId,
       attempts: sql`${bop360Sync.attempts} + 1`,
-      lastError: row.error ? row.error : bop360Sync.lastError,
+      lastError: row.status === 'FAILED' ? (row.error ?? bop360Sync.lastError) : null,
       updatedAt: new Date(),
     },
   });

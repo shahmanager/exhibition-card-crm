@@ -52,4 +52,5 @@ test('sync recording uses atomic upsert and preserves retryability', async () =>
   assert.match(forward, /onConflictDoUpdate/);
   assert.match(forward, /attempts: sql.*\+ 1/);
   assert.doesNotMatch(forward, /const existing = await db\.select/);
+  assert.match(forward, /lastError: row\.status === 'FAILED' \? \(row\.error \?\? bop360Sync\.lastError\) : null/);
 });
