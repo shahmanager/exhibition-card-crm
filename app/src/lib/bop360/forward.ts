@@ -12,7 +12,7 @@
  * the original capture and the Twenty linker (claim + idempotency key +
  * LINKED short-circuit) still creates the Company/Person exactly once.
  */
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { db } from '@/lib/db';
 import { bop360Sync, leadAssets, leads } from '@/lib/db/schema';
@@ -92,23 +92,24 @@ export async function postCaptureToBop360(config: Bop360BridgeConfig, payload: R
 }
 
 async function recordSyncToDb(row: { leadId: string; status: Bop360SyncStatus; captureId?: string; error?: string }) {
-  const existing = await db.select({ leadId: bop360Sync.leadId, attempts: bop360Sync.attempts })
-    .from(bop360Sync)
-    .where(eq(bop360Sync.leadId, row.leadId));
-  const attempts = (existing[0]?.attempts ?? 0) + 1;
-  const values = {
+  // Atomic: concurrent pipeline/manual retry cannot both observe absence then insert.
+  await db.insert(bop360Sync).values({
     leadId: row.leadId,
     status: row.status,
     bop360CaptureId: row.captureId ?? null,
-    attempts,
+    attempts: 1,
     lastError: row.error ?? null,
     updatedAt: new Date(),
-  };
-  if (existing[0]) {
-    await db.update(bop360Sync).set(values).where(eq(bop360Sync.leadId, row.leadId));
-  } else {
-    await db.insert(bop360Sync).values(values);
-  }
+  }).onConflictDoUpdate({
+    target: bop360Sync.leadId,
+    set: {
+      status: row.status,
+      bop360CaptureId: row.captureId ? sql`excluded.bop360_capture_id` : bop360Sync.bop360CaptureId,
+      attempts: sql`${bop360Sync.attempts} + 1`,
+      lastError: row.error ? row.error : bop360Sync.lastError,
+      updatedAt: new Date(),
+    },
+  });
 }
 
 const defaultDeps: ForwardDeps = {

@@ -110,3 +110,18 @@ RISKS: OCR remains probabilistic; existing leads do not backfill automatically
   configuration boundaries.
 
 This summary is historical context; inspect Git commits/tests for exact implementation.
+## 2026-09-13 — CardDesk bridge retry hardening
+
+- Branch: `codex/bop360-bridge`
+- Change: `recordSyncToDb` now writes `bop360_sync` with one SQLite/D1 `onConflictDoUpdate`; concurrent pipeline/manual retries cannot collide on lead primary key, attempts increment atomically, and known capture/error values are retained when omitted by replay.
+- Reason: integrator review found read-then-insert race.
+- Files: `src/lib/bop360/forward.ts`, `tests/bop360-wiring.test.ts`.
+- Verification: `npm test -- --test-name-pattern='bridge|sync'` exit 0 (62/62); `npm run typecheck` exit 0; `npm run build` exit 0; `npm run cf:build` exit 1 on Windows OpenNext symlink/BUILD_ID tooling failure (`EPERM` then `ENOENT`), before deploy.
+- Deployment: not deployed; no remote DB changed.
+- Follow-up: configure server-only `BOP360_API_BASE_URL`, `BOP360_EXHIBITION_ID`, `BOP360_COLLECTOR_SESSION_ID` in deployment environment.
+
+STATE: done | partial | blocked | not deployed
+CHANGED: Atomic bop360_sync upsert + regression guard.
+PROOF: focused tests/typecheck/Next build pass; Cloudflare build Windows tooling failure documented above.
+NEXT: Merge PR #10 after CI green; run one redacted capture/replay in staging.
+RISKS: Runtime BOP360/Twenty config and remote staging behavior remain unverified locally.

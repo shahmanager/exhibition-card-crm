@@ -46,3 +46,10 @@ test('the bridge migration is additive with a stated rollback', async () => {
   assert.doesNotMatch(statements.join('\n'), /ALTER TABLE leads/);
   assert.doesNotMatch(statements.join('\n'), /DROP TABLE/);
 });
+
+test('sync recording uses atomic upsert and preserves retryability', async () => {
+  const forward = await readFile(new URL('../src/lib/bop360/forward.ts', import.meta.url), 'utf8');
+  assert.match(forward, /onConflictDoUpdate/);
+  assert.match(forward, /attempts: sql.*\+ 1/);
+  assert.doesNotMatch(forward, /const existing = await db\.select/);
+});
