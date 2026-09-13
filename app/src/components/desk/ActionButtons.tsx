@@ -33,8 +33,8 @@ function ActionButton({
 }) {
   const cls = cn(
     'inline-flex items-center gap-2 rounded-control px-4 h-10 text-body font-medium',
-    'transition-all duration-tap ease-out active:scale-[0.97]',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1',
+    'transition-colors duration-pop ease-out active:scale-[0.97]',
+    'focus-ring',
     variant === 'primary' && 'bg-accent text-accent-fg hover:bg-accent/90',
     variant === 'secondary' && 'bg-surface-2 text-text hover:bg-surface-2/70',
     variant === 'ghost' && 'text-text-muted hover:bg-surface-2 hover:text-text',
@@ -164,22 +164,22 @@ export function ActionButtons({ lead }: { lead: Lead }) {
 
       {/* Draft error */}
       {draftError && (
-        <p className="text-label text-danger">{draftError}</p>
+        <p className="text-meta text-danger">{draftError}</p>
       )}
 
       {/* Draft output — editable box with copy */}
       {draftText && (
         <div className="space-y-3 rounded-card bg-surface-2 px-5 py-4">
-          <p className="text-label uppercase text-text-muted">Draft follow-up</p>
+          <p className="text-meta text-text-muted">Draft follow-up</p>
 
           {/* WhatsApp message */}
           <div className="space-y-1.5">
-            <p className="text-label text-text-muted">WhatsApp</p>
+            <p className="text-meta text-text-muted">WhatsApp</p>
             <div className="relative">
               <textarea
                 defaultValue={draftText.whatsapp}
                 rows={4}
-                className="w-full bg-surface border border-border rounded-control px-4 py-3 text-body text-text resize-y focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
+                className="w-full bg-surface border border-border rounded-control px-4 py-3 text-body text-text resize-y focus-ring"
                 aria-label="Draft WhatsApp message"
               />
             </div>
@@ -193,7 +193,7 @@ export function ActionButtons({ lead }: { lead: Lead }) {
               <button
                 type="button"
                 onClick={() => handleCopyDraft(draftText.whatsapp)}
-                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-control text-label text-text-muted hover:text-text bg-surface hover:bg-surface-2 transition-all duration-tap"
+                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-control text-meta text-text-muted hover:text-text bg-surface hover:bg-surface-2 transition-colors duration-pop ease-out"
                 aria-label="Copy WhatsApp draft"
               >
                 {copied ? <Check size={14} strokeWidth={2} className="text-success" /> : <Copy size={14} strokeWidth={1.5} />}
@@ -204,17 +204,17 @@ export function ActionButtons({ lead }: { lead: Lead }) {
 
           {/* Email */}
           <div className="space-y-1.5">
-            <p className="text-label text-text-muted">Email</p>
+            <p className="text-meta text-text-muted">Email</p>
             <input
               type="text"
               defaultValue={draftText.email.subject}
-              className="w-full bg-surface border border-border rounded-control px-4 h-10 text-body text-text focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
+              className="w-full bg-surface border border-border rounded-control px-4 h-10 text-body text-text focus-ring"
               aria-label="Email subject"
             />
             <textarea
               defaultValue={draftText.email.body}
               rows={5}
-              className="w-full bg-surface border border-border rounded-control px-4 py-3 text-body text-text resize-y focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
+              className="w-full bg-surface border border-border rounded-control px-4 py-3 text-body text-text resize-y focus-ring"
               aria-label="Email body"
             />
             {primaryEmail && (

@@ -1,6 +1,10 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 
-export type RateLimiterName = 'AUTH_RATE_LIMITER' | 'CAPTURE_RATE_LIMITER' | 'MEDIA_WRITE_RATE_LIMITER';
+export type RateLimiterName =
+  | 'AUTH_RATE_LIMITER'
+  | 'CAPTURE_RATE_LIMITER'
+  | 'MEDIA_WRITE_RATE_LIMITER'
+  | 'AI_RATE_LIMITER';
 
 type RateLimitBinding = {
   limit(input: { key: string }): Promise<{ success: boolean }>;

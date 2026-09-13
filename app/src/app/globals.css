@@ -1,12 +1,41 @@
 /**
- * CardDesk design tokens.
+ * CardDesk design tokens — the single source of colour, type, elevation and motion.
  *
- * Canonical tokens. See docs/SPEC_DESIGN.md before changing this system.
- * Agents build screens across sessions; shared tokens keep the result coherent.
- * Consume them through Tailwind and avoid one-off hex, size, radius, or shadow values.
+ * Canonical. See docs/SPEC_DESIGN.md before changing anything here, and change it as
+ * one coordinated slice rather than per screen: agents build surfaces across sessions,
+ * and shared tokens are the only reason four independently-built screens still look
+ * like one product.
  *
- * Current dark mode follows `prefers-color-scheme`. Any redesign must review both
- * themes explicitly or make one documented theme decision; see SPEC_DESIGN.
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Direction: LEDGER — "the CRM as a well-set financial document".
+ *
+ * Chosen by the client from three presented directions (Ledger / Console / Brief),
+ * paired with Brief's information architecture on the Today screen. The verdict on the
+ * previous foundation was "correct but characterless", and the diagnosis was specific:
+ * Inter unmodified, colour stripped back so far the page read greyscale, three
+ * identical stacked rectangles with no focal point, and numerals set as body text in a
+ * product whose entire job is telling an owner what the numbers mean.
+ *
+ * Four decisions answer that, and each replaces a named anti-pattern:
+ *
+ * 1. NUMERALS ARE THE HERO. Counts, scores and quantities are set in Newsreader — a
+ *    serif with genuine figures — at display size. A serif numeral at 34px carries
+ *    authority a sans at 22px cannot buy, and it is the cheapest character this product
+ *    can own. `--font-figure` exists so no screen reinvents that decision.
+ *
+ * 2. WARM PAPER AND INK, NOT DASHBOARD GREY. Warm off-white ground, warm near-black
+ *    ink, and a deep ink-blue accent at 11:1. Neutral grey on pure white is the default
+ *    look of every generated admin panel.
+ *
+ * 3. GROUPING BY RULE, NOT BY SHADOW. `shadow-card` is a 1px hairline ring, so every
+ *    existing `bg-surface shadow-card` panel is a quiet bordered surface rather than a
+ *    floating card. A second, heavier rule (`--rule-strong`) separates regions — one
+ *    border weight everywhere is what makes a CRM read as a spreadsheet.
+ *
+ * 4. CONTRAST IS A RELEASE GATE. Every text and status colour below clears 4.5:1 on its
+ *    own ground; most clear 7:1. The measured value is written beside each one so the
+ *    next person to nudge a hex knows what they are spending.
+ * ─────────────────────────────────────────────────────────────────────────────
  */
 
 @tailwind base;
@@ -15,34 +44,83 @@
 
 @layer base {
   :root {
-    --bg: 250 250 250;
-    --surface: 255 255 255;
-    --surface-2: 244 244 245;
-    --border: 228 228 231;
-    --text: 24 24 27;
-    --text-muted: 113 113 122;
+    /* ── Surfaces ─────────────────────────────────────────────────────────── */
+    --bg: 250 248 243;          /* paper: warm off-white, never pure grey */
+    --surface: 255 255 255;     /* panels, table body, sheets */
+    --surface-2: 242 239 231;   /* sunken: inputs, hover fills, inert chips */
+    --surface-3: 233 229 218;   /* pressed / active segment */
 
-    --accent: 79 70 229;
+    /* Two rule weights. Hairlines separate rows; the strong rule separates regions
+       and underscores the summary. See decision 3 above. */
+    --border: 226 222 212;
+    --border-strong: 207 201 187;
+
+    /* ── Ink ──────────────────────────────────────────────────────────────── */
+    --text: 28 26 23;           /* primary, warm near-black — 15:1 on paper */
+    --text-secondary: 78 73 65; /* real prose, not grey noise — 8.8:1 on white */
+    --text-muted: 111 105 94;   /* metadata — 5.4:1 on white, 5.2:1 on paper */
+
+    /* ── Accent ───────────────────────────────────────────────────────────── */
+    /* Deep ink-blue, 11.1:1 on white. Legible as text, which matters: the accent is
+       used for links and active navigation, not only for filled buttons. Reduce the
+       area it covers and increase what it means — one accent for the whole product. */
+    --accent: 30 58 110;
     --accent-fg: 255 255 255;
+    --accent-soft: 231 234 241;  /* selected row / active nav fill (solid, not alpha:
+                                    it sits over hover fills and must not compound) */
 
-    --hot: 220 38 38;
-    --warm: 217 119 6;
-    --cold: 100 116 139;
-    --success: 22 163 74;
-    --danger: 220 38 38;
+    /* ── Semantic status ──────────────────────────────────────────────────── */
+    /* Always paired with text or an icon in the UI — never colour alone. */
+    --hot: 163 42 34;      /* 7.2:1 */
+    --warm: 138 90 18;     /* 5.9:1 */
+    --cold: 90 100 112;    /* 6.4:1 — deliberately the one cool note in a warm palette */
+    --success: 31 92 61;   /* 7.9:1 */
+    --danger: 154 32 26;   /* 8.0:1 */
+    --info: 30 58 110;     /* aliases accent on purpose: informational == ink-blue */
+
+    /* ── Table ────────────────────────────────────────────────────────────── */
+    --row-hover: 251 249 244;
+    --row-selected: 239 241 246;
+
+    /* ── Type roles ───────────────────────────────────────────────────────── */
+    /* Newsreader carries display text and every figure; IBM Plex Sans carries the UI.
+       Referenced through Tailwind's `font-figure` / `font-sans`; do not name the
+       families anywhere else. */
+    --font-figure: 'Newsreader', ui-serif, Georgia, 'Times New Roman', serif;
+    /* Instrument Sans, not IBM Plex Sans. Plex is a documentation face commissioned for
+       IBM's manuals; it has wide sidebearings and a loose default fit, and at 13-15px in
+       a dense operational table it reads as a manual rather than a tool. Instrument Sans
+       is a variable grotesque with a tall x-height, a tight default fit and proper
+       tabular figures. Not Inter: Linear only makes Inter read as authored by burning
+       feature settings and aggressive negative tracking, which is a great deal of work
+       to arrive back where a characterful face starts. */
+    --font-ui: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Motion. Shipping duration tokens without easing tokens left every transition in
+       the build on Tailwind's unspecified default, which resolves to Material's
+       symmetric cubic-bezier(0.4, 0, 0.2, 1) - the most generated-looking motion
+       signature on the web. Expensive motion is asymmetric: enter fast, decelerate long. */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: 10 10 10;
-      --surface: 20 20 20;
-      --surface-2: 28 28 31;
-      --border: 38 38 41;
-      --text: 250 250 250;
-      --text-muted: 161 161 170;
-      /* Accent and the temperature colours hold across themes on purpose: HOT must
-         read as the same red in both, or a manager switching context misreads it. */
-    }
+  /*
+   * Single light theme, deliberately.
+   *
+   * The build inherited an automatic `prefers-color-scheme: dark` palette that nobody
+   * had ever looked at. SPEC_DESIGN is explicit: "An automatic dark palette that was
+   * not visually reviewed is not a premium feature" — it is a second product with
+   * untested contrast, unreviewed status colours, and its own screenshot burden.
+   *
+   * Removed rather than half-kept. `color-scheme: light` also stops the browser from
+   * rendering native controls (selects, scrollbars, the date picker) dark against a
+   * light page, which is how the old build leaked a half-dark UI on a manager's laptop.
+   *
+   * A designed dark theme is a separate slice: redefine the tokens above under
+   * `:root[data-theme="dark"]`, review both themes, then ship. See ADR-005.
+   */
+  :root {
+    color-scheme: light;
   }
 
   * {
@@ -51,14 +129,150 @@
 
   body {
     @apply bg-bg text-text antialiased;
-    font-feature-settings: 'cv11', 'ss01';
+    position: relative;
   }
 
-  /* Live counters and stat tiles update in place. Proportional digits make the number
-     jitter as it changes, which reads as instability on a screen the client is
-     watching. Tabular figures cost nothing and remove it. */
+  /*
+   * The one material.
+   *
+   * A warm palette applied as perfectly uniform fills with hairline rules is correct and
+   * inert - "correct but characterless" is almost always a missing material. Every
+   * product that reads as authored carries exactly one unexpected physical detail.
+   * Here it is paper: a tiled turbulence noise at 2%, fixed to the viewport behind
+   * everything, invisible until looked for, and it removes the plastic flatness.
+   *
+   * Inlined as a data URI, so no network request and no CSP exposure. Reversible by
+   * deleting this one rule.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.02;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Everything the user interacts with sits above the grain. */
+  body > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Headings inherit weight from the type tokens rather than the browser default, so a
+     bare <h2> in a server component never renders at browser-bold 1.5em. */
+  h1, h2, h3, h4, h5 {
+    font-weight: inherit;
+    font-size: inherit;
+  }
+
+  /* Live counters and stat values update in place. Proportional digits make the number
+     jitter as it changes, which reads as instability on a screen a client is watching.
+     Tabular figures cost nothing and remove it. */
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  /*
+   * The house numeral. Newsreader at an optical size that suits display figures, with
+   * tabular, lining digits so columns of numbers align and do not jitter as they poll.
+   *
+   * Every count, score and quantity in Desk Mode uses this. It is the single detail
+   * that most separates this product from a generated dashboard, so it is a utility
+   * rather than a per-component decision.
+   */
+  .figure {
+    font-family: var(--font-figure);
+    font-variant-numeric: tabular-nums lining-nums;
+    /* Tracking borrowed from sans-serif display practice was wrong: a serif already
+       carries its own optical spacing, and -0.015em made Newsreader's figures visibly
+       cramped at display size. Serifs want about -0.005em large and 0 below 24px. */
+    letter-spacing: -0.005em;
+    /* Newsreader is loaded with its opsz 6..72 axis. Browsers auto-map opsz to the
+       RENDERED pixel size, which at 36px+ selects a high-contrast cut with thinned
+       hairlines - the figure looks weakest exactly where it must dominate. Depressing
+       opsz below the render size keeps the thick strokes thick. */
+    font-optical-sizing: none;
+    font-variation-settings: 'opsz' 20;
+  }
+
+  /* The unit and the fraction are set apart from the value so the pair reads as a
+     quantity rather than a phrase. See src/lib/number.ts for the four rules. */
+  .figure-unit {
+    font-size: 0.68em;
+    color: rgb(var(--text-muted));
+    letter-spacing: 0.01em;
+  }
+  .figure-fraction {
+    font-size: 0.78em;
+    color: rgb(var(--text-muted));
+  }
+
+  /*
+   * The sizes are utilities, NOT Tailwind `text-figure-*` fontSize keys.
+   *
+   * They were `text-figure-xl` and friends, and every one of them silently vanished at
+   * runtime: `cn()` is tailwind-merge, which groups classes by prefix, cannot know that
+   * a CUSTOM `text-figure-xl` key is a font size rather than a colour, and therefore
+   * treated it as conflicting with the `text-accent` / `text-text` beside it — keeping
+   * only the last. The summary strip's 36px serif numerals rendered at inherited 15px
+   * and nothing errored. See docs/LEARNING_LOG.md L-012.
+   *
+   * A class that does not start with `text-` cannot enter that conflict group.
+   */
+  /*
+   * `figure-hero` is the ONE dominant number on a screen. There is never a second one.
+   *
+   * Taste is a controlled ratio, not an absence. The previous build put six 36px serif
+   * numerals in a row, which is six competing headlines averaging to no hierarchy at
+   * all - that was the whole "looks basic" verdict, and recolouring it did not fix it.
+   * One number at 44px against everything else at 12-15px is the ratio that reads as
+   * drawn.
+   *
+   * Weight is 400, not 500. 500 is Newsreader's compromise weight: it lacks the
+   * elegance of 400 and the authority of 600, and reads as a font that failed to load.
+   */
+  .figure-hero { font-size: 44px; line-height: 0.95; font-weight: 400; letter-spacing: -0.01em; }
+  .figure-lg   { font-size: 26px; line-height: 1;    font-weight: 400; }
+  .figure-md   { font-size: 18px; line-height: 1.1;  font-weight: 400; }
+  .figure-sm   { font-size: 15px; line-height: 1.2;  font-weight: 400; letter-spacing: 0; }
+
+  /*
+   * One focus treatment for the entire product.
+   *
+   * A utility rather than a per-component style because focus is an accessibility
+   * release gate (AGENTS.md rule 10) and the build previously carried four different
+   * ring/offset combinations, two of which disappeared against the fill they sat on.
+   * `outline` is used over `ring` so it is never clipped by an ancestor's
+   * `overflow-hidden` — which is exactly what hid focus inside the table wrapper.
+   */
+  .focus-ring {
+    @apply outline-none;
+  }
+  .focus-ring:focus-visible {
+    /* No `border-radius` here: the outline already follows the element's own radius,
+       and setting one would snap a rounded control square for as long as it is focused. */
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+
+  /* Collect Mode is used one-handed, standing, in glare. Its targets break the
+     density rules in Desk Mode on purpose — see SPEC_DESIGN "Collect Mode". */
+  .tap-target {
+    min-height: 64px;
+    min-width: 64px;
+  }
+
+  /* Horizontal scroll belongs to the element that overflows, never to the page body.
+     Paired with `overflow-x-auto` on table wrappers. */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 
   /* A worker in a noisy hall gets confirmation through three channels; someone who
@@ -73,14 +287,5 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
-  }
-}
-
-@layer utilities {
-  /* Collect Mode is used one-handed, standing, in glare. Its targets break the
-     density rules in Desk Mode on purpose — see SPEC_DESIGN "Collect Mode overrides". */
-  .tap-target {
-    min-height: 64px;
-    min-width: 64px;
   }
 }

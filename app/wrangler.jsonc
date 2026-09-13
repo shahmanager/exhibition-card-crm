@@ -43,6 +43,13 @@
       "name": "MEDIA_WRITE_RATE_LIMITER",
       "namespace_id": "7301003",
       "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      // Audio transcription is the most expensive call this product makes. 30 a minute
+      // per organisation is far above any human pace and well below a runaway loop.
+      "name": "AI_RATE_LIMITER",
+      "namespace_id": "7301004",
+      "simple": { "limit": 30, "period": 60 }
     }
   ],
   "vars": {

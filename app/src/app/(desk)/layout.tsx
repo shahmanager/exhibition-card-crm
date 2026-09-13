@@ -5,12 +5,14 @@
  * (AGENTS.md security rule — deny by default). This redirect is a convenience so collectors
  * who type /dashboard are sent to /capture rather than seeing a blank/errored page.
  *
- * Uses a client component (DeskShell) for the sidebar/topbar nav since it needs
- * usePathname to highlight the active route.
+ * Resolves the workspace identity (organisation + active exhibition) server-side and
+ * hands it to the shell, which is a client component because it needs `usePathname` to
+ * mark the current navigation item.
  */
 
 import { redirect } from 'next/navigation';
 import { DeskShell } from '@/components/desk/Shell';
+import { getWorkspaceSummary } from '@/lib/desk/workspace';
 
 async function getSession() {
   try {
@@ -30,5 +32,11 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
   // Collectors see the collect mode, not the dashboard
   if (session.user.role !== 'manager') redirect('/capture');
 
-  return <DeskShell>{children}</DeskShell>;
+  const workspace = await getWorkspaceSummary(session.orgId);
+
+  return (
+    <DeskShell workspace={{ ...workspace, userName: session.user.name }}>
+      {children}
+    </DeskShell>
+  );
 }

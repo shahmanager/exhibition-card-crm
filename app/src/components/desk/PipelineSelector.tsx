@@ -52,13 +52,14 @@ export function PipelineSelector({
         disabled={disabled}
         aria-label="Pipeline stage"
         className={cn(
-          'appearance-none rounded-control border border-border bg-surface',
-          'pr-7 focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent',
-          'transition-all duration-tap ease-out',
-          'disabled:opacity-50 cursor-pointer',
-          compact
-            ? 'text-label px-2 py-1 h-7'
-            : 'text-body px-3 h-12',
+          'focus-ring cursor-pointer appearance-none rounded-control border border-border bg-surface pr-7',
+          'transition-colors duration-pop ease-out hover:border-border-strong',
+          'disabled:cursor-not-allowed disabled:opacity-50',
+          // `focus-ring` rather than a `focus:ring-*` box-shadow: the shared outline is
+          // the product's one focus treatment, and unlike a ring it is not clipped by an
+          // ancestor's overflow — which is what hid this control's focus state inside
+          // the table's `overflow-x-auto` wrapper.
+          compact ? 'h-7 px-2 py-1 text-meta' : 'h-11 px-3 text-body',
           stageColour(value, true),
         )}
       >
@@ -117,8 +118,7 @@ export function PipelineSteps({
             disabled={disabled || saving}
             aria-pressed={active}
             className={cn(
-              'px-4 py-2 rounded-control text-body transition-all duration-tap ease-out',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+              'focus-ring rounded-control px-4 py-2 text-body-sm transition-colors duration-pop ease-out',
               'disabled:opacity-50',
               active
                 ? isWon

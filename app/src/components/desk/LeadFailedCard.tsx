@@ -44,8 +44,7 @@ export function LeadFailedCard({
   return (
     <div
       className={cn(
-        'flex items-start gap-4 rounded-card bg-surface shadow-card px-5 py-4',
-        'border border-danger/20',
+        'flex items-start gap-3 rounded-card border border-danger/25 bg-surface px-4 py-3',
       )}
       style={style}
       aria-label="Failed lead"
@@ -63,21 +62,21 @@ export function LeadFailedCard({
 
         {/* Note if present */}
         {lead.summary && (
-          <p className="text-body text-text-muted line-clamp-2">{lead.summary}</p>
+          <p className="line-clamp-2 text-body-sm text-text-muted">{lead.summary}</p>
         )}
 
         {/* Captured meta */}
-        <p className="text-label text-text-muted">
+        <p className="text-meta text-text-muted">
           Captured by {lead.capturedByName} · {relativeTime(lead.capturedAt)}
         </p>
 
         {/* Real error text — visible to manager only. */}
         {error && (
           <details className="mt-2">
-            <summary className="text-label text-text-muted cursor-pointer select-none">
+            <summary className="cursor-pointer select-none text-meta text-text-muted">
               Show error detail
             </summary>
-            <pre className="mt-2 text-label text-danger bg-danger/5 rounded-control p-3 whitespace-pre-wrap break-all">
+            <pre className="mt-2 whitespace-pre-wrap break-all rounded-control bg-danger/5 p-3 text-meta text-danger">
               {error}
             </pre>
           </details>
@@ -85,7 +84,7 @@ export function LeadFailedCard({
       </div>
 
       <div className="shrink-0 flex flex-col items-end gap-2">
-        <span className="text-label text-text-muted">{relativeTime(lead.capturedAt)}</span>
+        <span className="text-meta text-text-muted">{relativeTime(lead.capturedAt)}</span>
         {onRetry && (
           <Button
             variant="secondary"

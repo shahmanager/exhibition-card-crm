@@ -233,11 +233,19 @@ export interface AskRequest {
 }
 
 export interface AskResponse {
-  /** Prose answer. Must say plainly when nothing matched — never invent a lead. */
+  /**
+   * Prose answer. Must say plainly when nothing matched — never invent a lead, and
+   * never state a count: the model only ever sees the first `shownCount` rows, so any
+   * total it produced would be wrong whenever the match set is larger.
+   */
   answer: string;
   matchedLeadIds: string[];
   /** The interpreted filter, shown to the user so the answer is auditable. */
   interpretation: string;
+  /** Counted in SQL over the whole match set. The only total the UI may display. */
+  matchedCount: number;
+  /** How many of those rows the model actually saw. Shown when it is fewer. */
+  shownCount: number;
 }
 
 export interface TodayStats {

@@ -1,5 +1,12 @@
 # Project status
 
+> **Platform mission corrected on 2026-08-29.** Vantage is a modular business operating
+> platform. CardDesk is its first edge-capture module and BOP is its first client/domain
+> pack; neither defines global product scope. ADR-006 makes current Twenty the preferred
+> foundation candidate pending a compatibility spike. The 2026-08-27 platform documents
+> remain unreconciled BOP/module research; read `PLATFORM_REVIEW.md` before implementing
+> from them. The goals below still describe the delivered CardDesk product accurately.
+
 Last verified: 2026-08-26 (Asia/Kolkata)
 
 ## Release state
@@ -14,6 +21,7 @@ Last verified: 2026-08-26 (Asia/Kolkata)
 | Documentation/handoff branch | `codex/project-docs-handoff`, based on the frozen night release |
 | Production deployment from these branches | **Deployed 2026-08-26** |
 | Remote push from these branches | **Merged and pushed to `origin/main`** |
+| Desk redesign + platform scope | `codex/desk-redesign-foundation` — **not merged, not pushed, not deployed** |
 
 Always verify Git and Cloudflare state again before deployment; identifiers above are a
 dated handoff, not a permanent guarantee.
@@ -149,7 +157,31 @@ let a model fabricate demand or inventory numbers.
 
 ## Goal 6 — Premium AI-native CRM design
 
-Status: **New goal; specification prepared, implementation not started.**
+Status: **Slices A1 and A2 implemented on a branch; not reviewed visually, not deployed.**
+
+Direction chosen by the client from three presented options: **Brief's information
+architecture in Ledger's visual language** (D15, D16).
+
+Done (`codex/desk-redesign-foundation`, local only):
+
+- A1 design foundation — Ledger palette, Newsreader/IBM Plex pairing, `.figure` numerals,
+  radii, elevation, focus, motion and status tokens; automatic dark mode removed
+  (ADR-005). All status colours clear 5.9:1.
+- A2 shell and navigation — sidebar with workspace identity, command bar, mobile
+  disclosure navigation, day report reachable for the first time.
+- Today (`/dashboard`) — deterministic day brief with clickable claims, work grouped by
+  why it needs doing, designed all-clear and empty states.
+- All leads (`/leads`) — the summary strip that doubles as the saved-view selector, one
+  dominant table in the SPEC column order, designed empty/loading/capped/failed states.
+- One shared lead feed, so the brief and the table cannot disagree.
+
+Outstanding for Goal 6:
+
+- A3 lead workspace — still on the old treatment and now visibly inconsistent with
+  Today and All leads. This is the next design slice.
+- Then review, Ask, day report, team and settings.
+- Uppercase micro-labels and the legacy `title`/`label` type tokens still live on those
+  six screens.
 
 Target: premium Salesforce/Zoho-level information architecture with simpler scanning,
 stronger taste, less visual noise, and contextual AI. It must feel intentionally
@@ -160,11 +192,15 @@ Preserve Collect Mode reliability and large-target ergonomics.
 
 ## Immediate next sequence
 
-1. User performs manual authenticated acceptance of capture, extraction, voice, CRM,
-   and written-note intent on the deployed build.
-2. Produce the Desk Mode design foundation and dashboard/lead-detail slice on its own
-   branch; review screenshots before rollout.
-3. Configure real client catalog/outcomes and complete Goal 2 outbox/approval.
-4. Obtain recorder vendor/API artifacts; then design Goal 3 contract and ingestion.
-5. Confirm official WhatsApp integration feasibility before Goal 4 implementation.
-6. Add normalized interaction/product/account data before Goal 5 recommendations.
+1. Manual authenticated acceptance of capture, extraction, voice, CRM and written-note
+   intent on the deployed build. This is the outstanding gate on the live release.
+2. Audit the field team's handsets before designing call ingestion further
+   (`CALL_INGESTION_DRIVE.md` §5) — coverage is a fact to be measured, not assumed.
+3. Reconcile the four platform documents against `PLATFORM_REVIEW.md`. Nothing in them
+   can be implemented until they stop contradicting each other.
+4. Apply the Ledger craft rules to the lead workspace, which is now visibly inconsistent
+   with Today and All leads.
+5. Re-propose retention for proof-grade call audio and get the owner's sign-off.
+6. Normalised party / interaction / product data. Every analytics, call, WhatsApp and
+   inventory feature is blocked on it, and it is a migration against a live database.
+7. Then Goal 2 outbox/approval with real client catalogue and outcomes.

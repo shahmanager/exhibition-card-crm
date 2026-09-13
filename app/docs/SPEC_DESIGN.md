@@ -49,6 +49,127 @@ because every output carries a robot/sparkle badge.
 6. **One strong accent.** Status colors remain semantic; they do not become brand
    decoration.
 
+## Shipped direction — LEDGER (2026-08-27)
+
+Three directions were presented to the client as working mockups (Ledger / Console /
+Brief). The choice was **Brief's information architecture in Ledger's visual language**.
+`src/app/globals.css` and `tailwind.config.ts` are the canonical values; this section
+records what was chosen, why, and what is deliberately still outstanding.
+
+### The diagnosis this replaces
+
+The previous foundation was correct and characterless. Six specific causes, all fixed:
+
+| Cause | Fix |
+|---|---|
+| Inter, unmodified — the default face of every generated dashboard | Newsreader for display and figures, IBM Plex Sans for UI |
+| Colour stripped back until the page read greyscale | One ink-blue accent with real presence, semantic status colours re-cut |
+| Three identical stacked rectangles, no focal point | The brief is the focal point; groups and table are subordinate surfaces |
+| Numerals set as body text | `.figure` utilities — 36px serif counts, 19px scores, tabular lining digits |
+| No row rhythm; a confirmed order looked like a brochure-taker | Order-class intent in `--success`, urgency dot in the margin, monogram tiles keyed to urgency |
+| Nothing drawn rather than assembled | The computed brief itself, and serif figures throughout |
+
+### Tokens
+
+| Layer | Shipped |
+|---|---|
+| Canvas / surfaces | warm paper `#FAF8F3`, white panels, sunken `#F2EFE7`, pressed `#E9E5DA` |
+| Rules | two weights: hairline `--border`, region rule `--border-strong` |
+| Ink | `--text` warm near-black 15:1, `--text-secondary` 8.8:1, `--text-muted` 5.4:1 |
+| Accent | one deep ink-blue `rgb(30 58 110)`, 11.1:1 on white, legible as text |
+| Status | hot 7.2:1, warm 5.9:1, cold 6.4:1, success 7.9:1, danger 8.0:1 — always with text or icon |
+| Display type | Newsreader 400/500 via `--font-figure`; `.figure` + `.figure-md/lg/xl` |
+| UI type | IBM Plex Sans 400/500/600 via `--font-ui`; display 30, lede 19, card-title 16, body 15, body-sm 13.5, meta 12.5, overline 10 |
+| Radius | container 8, control 6, Collect Mode camera 24 |
+| Elevation | `shadow-card` is a 1px ring; `shadow-lift` for hover; `shadow-pop` for overlays only |
+| Motion | `pop` 120ms, `tap` 150ms, `screen` 250ms; reduced-motion honoured |
+| Focus | one `.focus-ring` utility, `:focus-visible` outline, 2px accent, 2px offset |
+| Theme | single reviewed light theme; automatic dark mode removed (ADR-005) |
+
+Figure SIZES are utilities (`.figure-xl`), never Tailwind `text-figure-*` keys —
+tailwind-merge cannot distinguish a custom `text-*` size from a text colour and silently
+drops it. See LEARNING_LOG L-012.
+
+### Today — the brief pattern
+
+The Desk Mode landing screen is prose first: computed sentences, then work grouped by
+the reason it needs doing, then a link to the full table. Rules for extending it:
+
+1. Every number in the prose is counted, never modelled. A model may add nuance on top
+   of verified facts; it may never be the source of a figure (D17).
+2. Every claim links to the rows behind it. A number a reader cannot drill into is an
+   assertion, not evidence.
+3. Groups are exclusive — a record appears once, in the group that names its action, so
+   the counts sum and the reader keeps trusting the top of the screen.
+4. Singular and plural are both written. "1 orders are waiting" reads as a bug and
+   costs more credibility than the sentence earns.
+5. A clear day is stated in words, never left as an empty screen.
+6. When calls, WhatsApp threads, reorder alerts and stock warnings arrive, each becomes
+   a new sentence and a new group here — not a seventh tab.
+
+### Craft rules (added 2026-08-27, after a second "looks basic" verdict)
+
+The first Ledger pass was still judged characterless. The diagnosis was that correct
+tokens are not the same as a composed page. These rules are the fix and are now guarded
+by `tests/number-and-craft.test.ts`.
+
+1. **One loud thing.** Exactly one element per screen carries hero weight (`.figure-hero`,
+   44px), everything else drops hard to 12–15px. Six equal 36px numerals are six
+   competing headlines that average to no hierarchy — that was the verdict, twice.
+2. **The layout breaks its own grid exactly once.** A stack of identical full-width
+   rectangles reads as generated no matter how good the palette is. The summary rule runs
+   past the main column's padding, like a rule in a printed ledger.
+3. **One material.** A 2% turbulence grain fixed behind the page. Not a theme — one
+   physical detail, invisible until looked for. "Correct but characterless" is almost
+   always a missing material.
+4. **Motion is asymmetric.** `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`. Hover in at
+   0ms, out at 120ms: instantaneous response, lingering release, so a fast sweep across
+   200 rows leaves a trail rather than a strobe. Never ship duration tokens without
+   easing tokens — the default is Material's symmetric curve.
+5. **Fixed row rhythm.** 40px, vertically centred, one line per cell, truncated with the
+   full value on hover. Uniform height is not a density preference; it is the metronome.
+   Numeric columns AND their headers are right-aligned — a right-aligned value under a
+   left-aligned header is the classic generated-table tell.
+6. **Figures are typed, not written.** Value, fraction, prefix and unit are separate
+   spans: unit and currency at 0.68em muted, fraction at 0.78em muted. `92 score` at one
+   size reads as a phrase; split, it reads as a quantity. Tabular in columns,
+   proportional in prose.
+7. **Indian numerals.** `12,45,678`, `Rs 12.46L`, `Rs 2.45Cr`. Below one lakh stays exact
+   because a quotation is quoted to the rupee. A literal zero renders as an en dash where
+   a column of zeroes would compete with the values that matter.
+8. **Serif tuning.** Newsreader at weight 400 (500 is its compromise weight and reads as
+   a font that failed to load), tracking -0.005em (sans-serif display tracking cramps a
+   serif), and `opsz` pinned to 20 rather than auto-mapped to the render size, which
+   thins the hairlines exactly where a figure must dominate.
+9. **Never both a ring shadow and a border.** They round differently and produce a
+   doubled hairline — the near-invisible defect class that reads as "looks basic"
+   without anyone being able to name why.
+10. **Uppercase tracking caps at 0.09em.** At 10px, 0.14em disintegrates a word into
+    letters.
+
+### Not built, recommended
+
+From the same research pass, in rough value order: a sticky "3 new leads — show" pill so
+nothing ever moves under the cursor; a persistent status ledger with per-action undo
+instead of stacked toasts; provenance as a 2px left edge coloured by source (photo /
+voice / WhatsApp / human) opening the verbatim evidence on hover; low confidence as a 6%
+hatch rather than a percentage nobody can calibrate; a determinate capture checklist
+("Read card / Transcribed / Classifying…") instead of a skeleton for known pipeline
+stages; a corrections table that feeds the next extraction plus a removable "Learned from
+you" panel; and a persisted density toggle at 32/40/48px.
+
+### Deliberately unfinished
+
+1. The lead workspace, review, Ask, day report, team and settings still carry the old
+   treatment and legacy uppercase micro-labels. They migrate with the screens that own
+   them, not in a sweep.
+2. `title` (28px) and `label` are unchanged and still carry Collect Mode and sign-in.
+3. Collect Mode's only change from the retune is control radius 12 → 8, inherited from
+   the shared token. Sizes, positions, copy and contrast are untouched; its source has
+   no diff.
+4. Console's keyboard layer (⌘K, arrow navigation, single-key stage changes) was
+   recommended and not built. It is additive to either direction.
+
 ## Visual foundation
 
 ### Color

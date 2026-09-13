@@ -77,13 +77,13 @@ export function ActivityTimeline({
               <div className="flex items-baseline gap-2 flex-wrap">
                 <span
                   className={cn(
-                    'text-label font-medium',
+                    'text-meta font-medium',
                     activity.kind === 'NOTE' ? 'text-text' : 'text-text-muted',
                   )}
                 >
                   {activity.authorName}
                 </span>
-                <span className="text-label text-text-muted">
+                <span className="text-meta text-text-muted">
                   {absoluteTime(activity.createdAt)}
                 </span>
               </div>
@@ -116,12 +116,12 @@ export function ActivityTimeline({
             className={cn(
               'w-full bg-surface border border-border rounded-control',
               'px-4 py-3 text-body text-text placeholder:text-text-muted',
-              'resize-none transition-all duration-tap',
-              'focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent',
+              'resize-none transition-colors duration-pop ease-out',
+              'focus-ring',
               'disabled:opacity-50',
             )}
           />
-          {error && <p className="text-label text-danger">{error}</p>}
+          {error && <p className="text-meta text-danger">{error}</p>}
           <Button
             type="submit"
             variant="secondary"

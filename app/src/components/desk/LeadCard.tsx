@@ -1,24 +1,44 @@
 'use client';
 
 /**
- * Lead card — default card view row in the dashboard list.
+ * Lead list item — the narrow-viewport equivalent of a table row, and the shape used
+ * for Ask results.
  *
- * Null-guards every field (docs/DECISIONS.md D5). A lead in its first 10 seconds will
- * have a photo, a status, a captured time, and nothing else — every other field is null.
+ * Below 1024px the dashboard swaps the table for these; above it, the table wins,
+ * because comparison needs aligned columns and a phone cannot give them (SPEC_DESIGN
+ * "Comparison needs density").
  *
- * Stagger animation: `style.animationDelay` is set by the parent to 30ms × index,
- * capped at 10 items (SPEC_DESIGN motion).
+ * Restyled away from the previous treatment, which was the anti-pattern list in one
+ * component: an identical rounded-16 white card with a drop shadow, three uppercase
+ * chips on the title line, and the product need boxed in an accent-tinted panel with an
+ * accent icon and an accent all-caps heading. The need is the most important text here,
+ * so it is now simply the largest, darkest text in the item — emphasis by hierarchy
+ * rather than by decoration.
+ *
+ * Null-guards every field: a lead in its first ten seconds has a photo, a status and a
+ * captured time, and nothing else (docs/DECISIONS.md D5).
  */
 
 import Link from 'next/link';
-import { ArrowRight, Globe2, Mail, PackageSearch, Phone, User } from 'lucide-react';
-import type { LeadSummary } from '@/types';
-import { TemperaturePill } from '@/components/ui/temperature-pill';
+import { AlertTriangle, ArrowRight } from 'lucide-react';
+
+import type { LeadSummary, SalesIntent, Temperature } from '@/types';
 import { LeadCardSkeleton } from './LeadSkeleton';
 import { LeadFailedCard } from './LeadFailedCard';
-import { displayName, displayCompany, relativeTime } from '@/lib/format';
+import { displayCompany, displayName, relativeTime } from '@/lib/format';
+import { isOrder } from '@/lib/leads/views';
 import { cn } from '@/lib/utils';
-import { SalesIntentPill } from '@/components/ui/sales-intent-pill';
+
+const INTENT_LABELS: Record<SalesIntent, string> = {
+  CONFIRMED_ORDER: 'Confirmed order',
+  SOFT_ORDER: 'Soft order',
+  HOT_ENQUIRY: 'Hot enquiry',
+  ENQUIRY: 'Enquiry',
+  GENERAL_INTEREST: 'General interest',
+  NO_CLEAR_INTENT: 'No clear intent',
+};
+
+const DOT_TONE: Record<Temperature, string> = { HOT: 'bg-hot', WARM: 'bg-warm', COLD: 'bg-cold' };
 
 export function LeadCard({
   lead,
@@ -29,12 +49,10 @@ export function LeadCard({
   onRetry?: (id: string) => void;
   style?: React.CSSProperties;
 }) {
-  // PENDING: show skeleton with "Reading card…" label
   if (lead.processingStatus === 'PENDING' || lead.processingStatus === 'PROCESSING') {
     return <LeadCardSkeleton label="Reading card…" />;
   }
 
-  // FAILED: show failure card with retry
   if (lead.processingStatus === 'FAILED') {
     return (
       <LeadFailedCard
@@ -46,89 +64,76 @@ export function LeadCard({
     );
   }
 
-  // DONE (or unknown): render the card
   const name = displayName(lead.fullName);
   const company = displayCompany(lead.companyName);
+  const intent = lead.intentType ? INTENT_LABELS[lead.intentType] : null;
+  const channels = [lead.primaryPhone, lead.primaryEmail, lead.website].filter(Boolean) as string[];
 
   return (
     <Link
       href={`/leads/${lead.id}`}
-      className={cn(
-        'flex items-start gap-4 rounded-card bg-surface shadow-card px-5 py-4',
-        'transition-all duration-tap ease-out hover:shadow-md hover:bg-surface-2/30',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1',
-        'group',
-      )}
       style={style}
       aria-label={`Lead: ${name}${company ? `, ${company}` : ''}`}
+      className={cn(
+        'focus-ring block rounded-card border border-border bg-surface px-4 py-3',
+        'transition-colors duration-pop ease-out hover:border-border-strong hover:bg-row-hover',
+      )}
     >
-      {/* Avatar placeholder — photo is only on the full lead detail */}
-      <div
-        className="w-10 h-10 rounded-control bg-surface-2 flex items-center justify-center shrink-0"
-        aria-hidden
-      >
-        <User size={18} strokeWidth={1.5} className="text-text-muted" />
-      </div>
+      <div className="flex items-start gap-2.5">
+        <span className="mt-2 shrink-0">
+          <span
+            aria-hidden
+            className={cn(
+              'block h-[7px] w-[7px] rounded-full',
+              lead.temperature ? DOT_TONE[lead.temperature] : 'border border-border-strong',
+            )}
+          />
+        </span>
 
-      <div className="flex-1 min-w-0 space-y-1">
-        {/* Name + temperature */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-card-title text-text truncate max-w-[200px]">{name}</span>
-          <SalesIntentPill value={lead.intentType} />
-          <TemperaturePill value={lead.temperature ?? null} />
-          {lead.needsReview && (
-            <span className="text-label uppercase text-warm bg-warm/10 rounded-lg px-2 py-0.5">
-              Review
-            </span>
-          )}
-        </div>
-
-        {/* Company */}
-        {company && (
-          <p className="text-body text-text-muted truncate">{company}</p>
-        )}
-
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-label text-text-muted">
-          {lead.primaryPhone && (
-            <span className="inline-flex items-center gap-1.5"><Phone size={13} />{lead.primaryPhone}</span>
-          )}
-          {lead.primaryEmail && (
-            <span className="inline-flex items-center gap-1.5"><Mail size={13} />{lead.primaryEmail}</span>
-          )}
-          {lead.website && (
-            <span className="inline-flex items-center gap-1.5"><Globe2 size={13} />{lead.website}</span>
-          )}
-        </div>
-
-        {lead.productsWanted.length > 0 && (
-          <div className="mt-2 rounded-control border border-accent/20 bg-accent/5 px-3 py-2">
-            <p className="text-label uppercase text-accent">What they want</p>
-            <p className="mt-0.5 inline-flex items-start gap-1.5 text-body font-medium text-text">
-              <PackageSearch size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-              <span className="line-clamp-2">{lead.productsWanted.join(' · ')}</span>
-            </p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="truncate text-card-title text-text">{name}</p>
+            <span className="shrink-0 text-meta text-text-muted">{relativeTime(lead.capturedAt)}</span>
           </div>
-        )}
 
-        {lead.nextAction && (
-          <p className="inline-flex items-start gap-1.5 text-label text-text">
-            <ArrowRight size={13} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-            <span><span className="font-medium">Next:</span> {lead.nextAction}</span>
+          <p className="truncate text-meta text-text-muted">
+            {[company, ...channels].filter(Boolean).join(' · ') || 'No contact details read'}
           </p>
-        )}
 
-        {/* AI summary */}
-        {lead.summary ? (
-          <p className="text-body text-text-muted line-clamp-2">{lead.summary}</p>
-        ) : (
-          <p className="text-body text-text-muted italic">No summary yet</p>
-        )}
+          {intent && (
+            <p className={cn('mt-2 text-meta', isOrder(lead) ? 'font-medium text-success' : 'text-text-muted')}>
+              {intent}
+              {lead.temperature && <span className="sr-only"> · {lead.temperature} priority</span>}
+            </p>
+          )}
+
+          {lead.productsWanted.length > 0 ? (
+            <p className="mt-0.5 line-clamp-2 text-body font-medium text-text">
+              {lead.productsWanted.join(' · ')}
+            </p>
+          ) : (
+            <p className="mt-0.5 text-body-sm text-text-muted">No product need captured</p>
+          )}
+
+          {lead.nextAction && (
+            <p className="mt-1.5 flex items-start gap-1.5 text-body-sm text-text-secondary">
+              <ArrowRight size={14} strokeWidth={1.75} className="mt-0.5 shrink-0 text-text-muted" aria-hidden />
+              <span className="line-clamp-2">{lead.nextAction}</span>
+            </p>
+          )}
+
+          {lead.summary && (
+            <p className="mt-1.5 line-clamp-2 text-body-sm text-text-muted">{lead.summary}</p>
+          )}
+
+          {lead.needsReview && (
+            <p className="mt-2 inline-flex items-center gap-1.5 text-meta text-warm">
+              <AlertTriangle size={13} strokeWidth={1.75} aria-hidden />
+              Needs review
+            </p>
+          )}
+        </div>
       </div>
-
-      {/* Captured time — right-aligned */}
-      <span className="text-label text-text-muted shrink-0 mt-0.5 group-hover:text-text transition-colors duration-tap">
-        {relativeTime(lead.capturedAt)}
-      </span>
     </Link>
   );
 }
