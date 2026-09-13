@@ -3,6 +3,8 @@ import { after } from 'next/server';
 
 import { db } from '@/lib/db';
 import { events, leadAssets, leads, users } from '@/lib/db/schema';
+import { captureReceipts } from '@/lib/db/captures';
+import { buildAssetKey, captureReceipt, classifyReplay, isCaptureUuid } from '@/lib/captures/ingest';
 import { requireUser, requireManager } from '@/lib/api/guard';
 import { CollectorDenial, assertExhibitionScope } from '@/lib/auth/collector-scope';
 import { ApiFailure, handle, ok } from '@/lib/api/respond';
@@ -27,22 +29,23 @@ export const POST = handle(async (req) => {
   if (!body || typeof body.clientLeadId !== 'string' || typeof body.capturedAt !== 'string' || !Array.isArray(body.assets) || body.assets.length === 0 || body.assets.length > 2) {
     throw new ApiFailure('INVALID_INPUT', 'clientLeadId, capturedAt and assets are required.');
   }
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.clientLeadId) || Number.isNaN(Date.parse(body.capturedAt))) {
+  if (!isCaptureUuid(body.clientLeadId) || Number.isNaN(Date.parse(body.capturedAt))) {
     throw new ApiFailure('INVALID_INPUT', 'clientLeadId or capturedAt is invalid.');
   }
   if (body.assets.some((a: any) => !a || !['CARD_IMAGE', 'VOICE_NOTE'].includes(a.kind) || typeof a.storageKey !== 'string' || typeof a.mimeType !== 'string' || typeof a.bytes !== 'number' || typeof a.bytes === 'boolean' || !Number.isInteger(a.bytes) || a.bytes <= 0)) {
     throw new ApiFailure('INVALID_INPUT', 'Invalid asset.');
   }
   for (const asset of body.assets) {
-    const expectedStorageKey = `${session.orgId}/${body.clientLeadId}/${asset.kind.toLowerCase()}`;
+    const expectedStorageKey = buildAssetKey(session.orgId, body.clientLeadId, asset.kind);
     if (asset.storageKey !== expectedStorageKey) {
       throw new ApiFailure('INVALID_INPUT', 'Asset storageKey does not match this organisation and capture.');
     }
   }
   const now = new Date();
   const existing = await db.select({ id: leads.id, orgId: leads.orgId }).from(leads).where(eq(leads.clientLeadId, body.clientLeadId)).limit(1);
-  if (existing[0] && existing[0].orgId !== session.orgId) throw new ApiFailure('CONFLICT', 'clientLeadId is already in use.');
-  if (existing[0]) {
+  const replay = classifyReplay(existing[0]?.orgId ?? null, session.orgId);
+  if (replay === 'conflict') throw new ApiFailure('CONFLICT', 'clientLeadId is already in use.');
+  if (replay === 'replay') {
     await db.update(users).set({ lastSyncAt: now }).where(and(eq(users.id, session.user.id), eq(users.orgId, session.orgId)));
     return ok({ id: existing[0].id }, 200);
   }
@@ -55,9 +58,11 @@ export const POST = handle(async (req) => {
     throw e;
   }
   const leadId = crypto.randomUUID();
+  const deviceCapturedAt = new Date(body.capturedAt);
+  const receipt = captureReceipt(now, deviceCapturedAt);
   const insertLead = db.insert(leads).values({
     id: leadId, orgId: session.orgId, eventId: active[0].id, clientLeadId: body.clientLeadId,
-    capturedById: session.user.id, capturedByName: session.user.name, capturedAt: new Date(body.capturedAt),
+    capturedById: session.user.id, capturedByName: session.user.name, capturedAt: deviceCapturedAt,
     noteTranscript: typeof body.noteTranscript === 'string' ? body.noteTranscript : null,
     noteLanguage: typeof body.noteLanguage === 'string' ? body.noteLanguage : null,
     processingStatus: 'PENDING',
@@ -66,6 +71,11 @@ export const POST = handle(async (req) => {
   for (const asset of body.assets) {
     statements.push(db.insert(leadAssets).values({ id: crypto.randomUUID(), leadId, kind: asset.kind, storageKey: asset.storageKey, mimeType: asset.mimeType, bytes: asset.bytes }));
   }
+  statements.push(db.insert(captureReceipts).values({
+    clientLeadId: body.clientLeadId, orgId: session.orgId, leadId,
+    receivedAt: receipt.receivedAt, deviceCapturedAt: receipt.deviceCapturedAt,
+    clockSkewMs: receipt.clockSkewMs, serverDay: receipt.serverDay,
+  }));
   statements.push(db.update(users).set({ lastSyncAt: now }).where(and(eq(users.id, session.user.id), eq(users.orgId, session.orgId))));
   // A D1 batch is atomic and uses one database round trip, keeping capture under the
   // Free Worker CPU/subrequest budget.

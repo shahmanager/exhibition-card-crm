@@ -3,6 +3,22 @@
 Append newest entries first. Each code/config change records reason, proof, deployment
 state, and continuation context. Commit ids may be filled after commit when necessary.
 
+## 2026-09-03 — C03.1 replay-safe capture ingestion
+
+- Branch: `codex/c03-1-capture-ingestion` (stacked on `codex/c02-2-collector-sessions`).
+- Change: new `src/lib/captures/ingest.ts` (UUID key, replay classification, deterministic keys, receipt with skew + IST day); new `src/lib/db/captures.ts` + `migrations/0004_capture_receipts.sql` (additive, no ALTER); `POST /api/leads` replays before insert and batches lead + assets + receipt + sync stamp; new `tests/capture-ingestion.test.ts`.
+- Verification: focused 6 pass / 0 fail; `npm run typecheck` clean.
+- Deployment: not deployed; migration 0004 unapplied remotely.
+- Handoff: `docs/vantage/handoffs/c03-1-capture-ingestion.md` (repo root).
+
+```text
+STATE: done | not deployed
+CHANGED: ingest lib, receipt table + migration, route wiring, 6 tests
+PROOF: focused 6 pass; typecheck clean
+NEXT: C03.2 Twenty projection + sync status on stacked branch
+RISKS: concurrent-DB race relies on UNIQUE clientLeadId; receipt table needs remote apply approval
+```
+
 ## 2026-09-03 — C02.2 scoped collector sessions/credentials
 
 - Branch: `codex/c02-2-collector-sessions` (stacked on `codex/c02-1-exhibition-lifecycle`).
