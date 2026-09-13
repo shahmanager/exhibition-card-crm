@@ -17,6 +17,11 @@ import { MessageSquare } from 'lucide-react';
 
 import { getSession } from '@/lib/auth/session';
 import { conversationCounts, listUnresolved, pickableCustomers } from '@/lib/interactions/queries';
+import { db } from '@/lib/db';
+import { callSources } from '@/lib/db/calls';
+import { users } from '@/lib/db/schema';
+import { and, eq } from 'drizzle-orm';
+import { coverageStatement, type CaptureSource } from '@/lib/calls/coverage';
 import { FigureText } from '@/components/ui/figure';
 import { countWithZero } from '@/lib/number';
 import { ResolveConversation } from '@/components/desk/ResolveConversation';
@@ -33,11 +38,22 @@ export default async function ConversationsPage() {
   if (!session) redirect('/login');
   if (session.user.role !== 'manager') redirect('/capture');
 
-  const [rows, counts, customers] = await Promise.all([
+  const [rows, counts, customers, sourceRows] = await Promise.all([
     listUnresolved(session.orgId),
     conversationCounts(session.orgId),
     pickableCustomers(session.orgId),
+    db
+      .select({ userId: users.id, userName: users.name, source: callSources.source, lastSeenAt: callSources.lastSeenAt })
+      .from(users)
+      .leftJoin(callSources, and(eq(callSources.userId, users.id), eq(callSources.orgId, session.orgId)))
+      .where(and(eq(users.orgId, session.orgId), eq(users.role, 'collector'))),
   ]);
+  const coverage = coverageStatement(sourceRows.map((r) => ({
+    userId: r.userId,
+    userName: r.userName,
+    source: (r.source ?? 'NONE') as CaptureSource,
+    lastSeenAt: r.lastSeenAt,
+  })));
 
   return (
     <div className="space-y-6 pb-16">
@@ -49,6 +65,12 @@ export default async function ConversationsPage() {
       </header>
 
       <section aria-label="Queue" className="pt-1">
+        <p className="max-w-prose text-body-sm text-text-muted">{coverage.sentence}</p>
+        {coverage.stale.length > 0 && (
+          <p role="alert" className="mt-2 max-w-prose rounded-control bg-warm/10 px-3 py-2 text-meta text-warm">
+            No recordings from {coverage.stale.join(', ')} in over 3 days — check the folder sync.
+          </p>
+        )}
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div className="flex items-baseline gap-3">
             <FigureText
