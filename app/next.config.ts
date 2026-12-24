@@ -50,7 +50,6 @@ const config: NextConfig = {
   // The seed and smoke scripts run under tsx outside the bundler; keep the build
   // honest about type errors rather than letting them through.
   typescript: { ignoreBuildErrors: false },
-  eslint: { ignoreDuringBuilds: false },
 };
 
 export default config;

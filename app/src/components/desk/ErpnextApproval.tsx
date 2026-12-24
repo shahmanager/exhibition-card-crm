@@ -13,8 +13,7 @@ export function ErpnextApproval({ leadId, revision, fullName, companyName, phone
   const endpoint = `/api/leads/${encodeURIComponent(leadId)}/erpnext-approve`;
   useEffect(() => {
     let active = true;
-    setEnabled(false);
-    setMessage('');
+    // LeadDetail keys this panel by lead and revision, so every revision starts unapproved.
     void fetch(endpoint, { cache: 'no-store' })
       .then(r => r.ok ? r.json() : null)
       .then(result => {
