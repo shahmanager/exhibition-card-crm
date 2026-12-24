@@ -138,3 +138,9 @@ On `codex/erpnext-lead-handoff`, managers approve the displayed lead revision on
 The first replay test returned HTTP 500 because the ORM wrapped a unique constraint failure. The insert now handles that conflict atomically. Deleting the original once erased pending approvals through a foreign key. The integration test reproduced the loss, and now verifies the approved copy survives. PATCH replies refresh the displayed revision.
 
 The Next.js production build, typecheck and all 63 tests passed, including Node 24 integration tests with the real route handlers and in-memory SQLite. A disposable ERPNext site consumed the synthetic response. No remote D1 migration or Worker deployment was performed. See SPEC_API.md for activation and rollback.
+
+## 2026-12-24 - Worker packaging compatibility
+
+Branch `codex/carddesk-worker-compat` isolates the Next.js and ESLint configuration upgrade from the CRM connector. OpenNext rejected the old Next.js version locally. Matching Next.js and eslint-config-next 16.5.3 compiled the app and generated the Worker without bypass flags. This uses the webpack builder, Next's generated TypeScript settings and ESLint's standalone configuration. No changes to Worker bindings, secrets or remote D1.
+
+All 63 tests and typecheck passed. Focused lint passed on the connector files after removing duplicate state resets from the keyed approval panel. The full lint command flags existing React patterns in other components. Recheck those separately and use a staged browser rehearsal before any production switch. Hosted build logs for the previous failure were inaccessible, so its cause remains unconfirmed.
