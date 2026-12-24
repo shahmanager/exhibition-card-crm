@@ -33,9 +33,18 @@ import { ActionButtons } from '@/components/desk/ActionButtons';
 import { displayName, absoluteTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { SalesIntentPill } from '@/components/ui/sales-intent-pill';
+import { ErpnextApproval } from '@/components/desk/ErpnextApproval';
+
+type LeadDetailData = Lead & { updatedAt: string; fullName: string | null; companyName: string | null; primaryPhone: string | null; primaryEmail: string | null };
+function erpnextDetails(lead: Lead): LeadDetailData | null {
+  const value = lead as unknown as Record<string, unknown>;
+  if (typeof value.updatedAt !== 'string' || Number.isNaN(Date.parse(value.updatedAt))) return null;
+  for (const key of ['fullName', 'companyName', 'primaryPhone', 'primaryEmail']) if (value[key] !== null && typeof value[key] !== 'string') return null;
+  return { ...lead, updatedAt: value.updatedAt, fullName: value.fullName as string | null, companyName: value.companyName as string | null, primaryPhone: value.primaryPhone as string | null, primaryEmail: value.primaryEmail as string | null };
+}
 
 /** Handles PATCH /api/leads/[id] for a single field. */
-async function patchLead(id: string, patch: Record<string, unknown>): Promise<void> {
+async function patchLead(id: string, patch: Record<string, unknown>): Promise<Lead> {
   const res = await fetch(`/api/leads/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -45,6 +54,7 @@ async function patchLead(id: string, patch: Record<string, unknown>): Promise<vo
     const err = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
     throw new Error(err.message ?? `HTTP ${res.status}`);
   }
+  return res.json();
 }
 
 function InsightList({ label, items }: { label: string; items: string[] | undefined }) {
@@ -76,26 +86,20 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
   const [photoOpen, setPhotoOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const erpDetails = erpnextDetails(lead);
 
   // Typed patch helpers
   const patchExtraction = useCallback(
     async <Field extends keyof CardExtraction,>(field: Field, value: CardExtraction[Field]) => {
       if (!lead.extraction) return;
       const extraction = { ...lead.extraction, [field]: value };
-      await patchLead(lead.id, { extraction });
-      setLead((prev) => ({
-        ...prev,
-        extraction: prev.extraction
-          ? { ...prev.extraction, [field]: value }
-          : null,
-      }));
+      setLead(await patchLead(lead.id, { extraction }));
     },
     [lead.id, lead.extraction],
   );
 
   async function handleStageChange(stage: PipelineStage) {
-    await patchLead(lead.id, { stage });
-    setLead((prev) => ({ ...prev, stage }));
+    setLead(await patchLead(lead.id, { stage }));
   }
 
   async function handleRetry() {
@@ -581,6 +585,12 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
           <section className="rounded-card bg-surface shadow-card px-6 py-5 space-y-3">
             <h2 className="text-card-title text-text">Actions</h2>
             <ActionButtons lead={lead} />
+            {lead.processingStatus === 'DONE' && erpDetails && (
+              <ErpnextApproval key={lead.id + erpDetails.updatedAt} leadId={lead.id} revision={Date.parse(erpDetails.updatedAt)}
+                fullName={erpDetails.fullName} companyName={erpDetails.companyName}
+                phone={erpDetails.primaryPhone} email={erpDetails.primaryEmail}
+                defaultInterest={lead.insight?.interestedIn ?? null} />
+            )}
           </section>
 
           {/* ── Activity timeline ── */}
@@ -671,7 +681,7 @@ export function LeadDetail({ initialLead }: { initialLead: Lead }) {
 
           <div className="rounded-card border border-danger/20 bg-surface px-5 py-4 space-y-3">
             <h3 className="text-card-title text-danger">Delete lead</h3>
-            <p className="text-body text-text-muted">Removes the CRM record, card photo, voice note, transcript, and activity history.</p>
+            <p className="text-body text-text-muted">Removes this CardDesk record and its media and history. Previously approved ERPNext copies remain queued or linked.</p>
             {deleteError && <p className="text-label text-danger">{deleteError}</p>}
             <Button variant="secondary" size="sm" onClick={handleDelete} disabled={deleting}>
               <Trash2 size={14} strokeWidth={1.5} />

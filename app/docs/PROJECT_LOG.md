@@ -130,3 +130,11 @@ RISKS: Runtime BOP360/Twenty config and remote staging behavior remain unverifie
 preserving capture ID and atomically incrementing attempts. Cloudflare check failures
 are repository-wide (PRs #1–#10 fail immediately); local Next build passes, while
 OpenNext Windows failure is reused `node_modules`/symlink plus win32 sharp tooling.
+
+## 2026-12-23 - ERPNext approved leads
+
+On `codex/erpnext-lead-handoff`, managers approve the displayed lead revision on the detail screen. The new API routes and D1 migration 0003 queue compact snapshots for a private ERPNext worker. Identity and contact details come from the stored revision. No backfill runs. Existing BOP360 flows are unchanged.
+
+The first replay test returned HTTP 500 because the ORM wrapped a unique constraint failure. The insert now handles that conflict atomically. Deleting the original once erased pending approvals through a foreign key. The integration test reproduced the loss, and now verifies the approved copy survives. PATCH replies refresh the displayed revision.
+
+The Next.js production build, typecheck and all 63 tests passed, including Node 24 integration tests with the real route handlers and in-memory SQLite. A disposable ERPNext site consumed the synthetic response. No remote D1 migration or Worker deployment was performed. See SPEC_API.md for activation and rollback.
