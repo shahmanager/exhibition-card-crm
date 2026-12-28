@@ -1,71 +1,46 @@
 # CardDesk
 
-AI-native lead capture CRM for trade exhibitions. Photograph a visiting card, say one
-line about the conversation, and the lead files itself into a CRM you can query in
-plain English.
+Offline tolerant lead capture and booth CRM for live exhibitions.
 
-Built by several AI coding agents working in parallel against frozen contracts.
+Staff photograph a visiting card, optionally record a 10 second voice note or capture a handwritten requirement in the same photo, and move to the next visitor. The app keeps original media, extracts contact details and sales intent with Gemini, and gives managers a clean follow up list with review and duplicate states.
 
-## If you are an agent picking up work
+**Live:** https://carddesk-exhibition.devam-vantage.workers.dev (login required)
 
-Read in this order, then open your work package:
+## Proof
 
-1. `docs/AGENT_RULES.md` — how to work here without breaking anyone else
-2. `docs/PROJECT_BRIEF.md` — who this is for and what it must do
-3. `handoff/FILE_OWNERSHIP.md` — the files you may touch
-4. `handoff/WP<n>_*.md` — your brief
-5. `src/types/index.ts` + `src/lib/db/schema.ts` + `docs/SPEC_API.md` — the contract
+- 500+ leads captured across two live exhibitions
+- Live since August 2026
+- 35 test files across capture, sync, auth and pipeline boundaries
+- Every query scoped by session orgId
 
-The three rules that matter most: **stay in your files**, **the contracts are frozen**,
-and **report status honestly** — built and demoed, versus built but never run, versus
-written down only.
+## What it handles
 
-## Work packages
-
-| WP | Scope | Status |
-|---|---|---|
-| WP0 | Foundation: scaffold, tokens, db client, guards, seed | integrator |
-| WP1 | Auth, data layer, admin API | wave 1 — Zed · GPT-5.6 |
-| WP2 | Collect Mode, offline queue, PWA | wave 2 — Zed · GPT-5.6 |
-| WP3 | AI pipeline | wave 1 — Antigravity · Gemini 3.6 |
-| WP4 | Desk Mode UI | wave 2 — Antigravity · Sonnet 4.6 |
-| WP5 | Ask Your Leads, review, export, day report | wave 3 — Antigravity · Sonnet 4.6 |
-
-Full rationale, wave order and the free-model chore list are in `handoff/ASSIGNMENTS.md`.
-Live status lives in `docs/PROGRESS.md`. Blockers go in `handoff/BLOCKED.md`.
+- **Bad hall wifi:** capture enters IndexedDB before sync. Deterministic client UUID for idempotency, retry backoff, bounded wait, and recovery on online, focus and interval.
+- **Model quota:** 1 to 3 Gemini calls per lead, 3 attempt cap, manager visible retry, and review queues for low confidence fields and duplicates.
+- **Evidence:** raw photo and audio remain immutable beside AI output.
+- **Safety:** role based auth, org scoping, rate limits, SSRF checks, and browser security headers.
+- **Follow up:** manager approved editable drafts. Nothing sends automatically.
 
 ## Stack
 
-Next.js 15 (App Router) · TypeScript · Tailwind + shadcn/ui · Neon Postgres via
-Drizzle · Cloudflare R2 · Gemini · deployed on Vercel. Everything on free tiers.
-Reasoning for each choice, including what was rejected and why, is in
-`docs/DECISIONS.md`.
+- Next.js 15 App Router, React 19, TypeScript, Tailwind 3
+- Cloudflare Workers via OpenNext, D1 with Drizzle, KV for private media
+- IndexedDB queue, Gemini via `@google/genai`
 
-## Running it
+## Run and verify
 
-```bash
-cd app
-npm install
-cp .env.example .env.local     # fill it in
-npm run db:push
-npm run db:seed
-npm run dev
-```
+See [app/README.md](app/README.md) for local setup and verification commands. Current status and known limits are in [app/docs/PROJECT_STATUS.md](app/docs/PROJECT_STATUS.md).
 
-Seed creates one org, a manager, two collectors and an active event. Credentials are
-printed by the seed script.
+## Repo map
 
-## Layout
+- `app/` application
+- `docs/` project brief, decisions, specs, progress
+- `handoff/` agent rules, file ownership, work packages
 
-| Path | Owns |
-|---|---|
-| `docs/` | Brief, decisions, frozen specs, progress |
-| `handoff/` | Per-package briefs, ownership map, worker reports |
-| `app/src/types/` | The shared contract — frozen |
-| `app/src/lib/db/` | Schema and client — schema frozen |
-| `app/src/lib/ai/` | Everything that talks to a model. Nothing else does. |
-| `app/src/lib/offline/` | IndexedDB queue and sync worker |
-| `app/src/lib/storage/` | Object-storage adapter |
-| `app/src/app/(collect)/` | Collect Mode — the one screen booth staff see |
-| `app/src/app/(desk)/` | Desk Mode — the manager's CRM |
-| `app/src/app/api/` | HTTP surface, authenticated deny-by-default |
+## Engineering notes
+
+The build used parallel coding agents against frozen contracts. Start with `docs/AGENT_RULES.md`, `docs/PROJECT_BRIEF.md`, and `handoff/FILE_OWNERSHIP.md` before changing code.
+
+## Limits
+
+Per lead latency and per lead cost are not benchmarked. Automatic outbound, call recorder ingestion, and WhatsApp integration are not implemented.
