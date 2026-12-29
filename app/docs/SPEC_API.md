@@ -136,3 +136,11 @@ Call/WhatsApp/email provider webhooks must add:
 - immutable raw-event reference and normalized interaction record;
 - retry/reconciliation behavior and delivery/processing status;
 - no direct model instruction execution from provider text.
+
+## ERPNext approved-lead feed
+
+Managers can approve a processed lead from its detail page. GET and POST at `/api/leads/[id]/erpnext-approve` require a manager session. POST accepts the displayed revision in milliseconds, interest (up to 500 characters) and note (up to 2,000). HTTP 201 confirms queueing only. A stale, repeated or ineligible version returns 409. A new revision requires a new approval. Approved copies survive deletion of the original lead, so handle privacy requests in both systems and the queue.
+
+ERPNext pulls `GET /api/erpnext/leads?after=0` with an Authorization Bearer credential. The server scopes the feed to one organisation and event, orders by sequence and returns at most 50 rows. The response contains orgId, eventId and rows with seq, clientLeadId, revision, eventName, capturedById, capturedAt, fullName, companyName, primaryPhone, primaryEmail, temperature, interest and note. There are no raw transcripts, model summaries, media or financial fields. Only advance the cursor after the CRM transaction commits.
+
+Apply migration 0003 before enabling the feature. There is no historical backfill. Configure ERPNEXT_ORG_ID, ERPNEXT_EVENT_ID and a random Worker secret ERPNEXT_FEED_TOKEN of at least 32 characters. Mirror those values on the private ERPNext site, configure its approved staff mappings and enable polling only after acceptance. Production activation requires owner approval. To stop, disable polling and revoke the secret. Preserve the queue for reconciliation. Do not drop it while approvals remain undelivered.

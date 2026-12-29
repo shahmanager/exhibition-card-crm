@@ -90,3 +90,13 @@ export const bop360Sync = sqliteTable('bop360_sync', {
   lastError: text('last_error'),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).$defaultFn(() => new Date()).notNull(),
 }, (t) => [index('bop360_sync_status_idx').on(t.status)]);
+
+export const erpnextLeadOutbox = sqliteTable('erpnext_lead_outbox', {
+  seq: integer('seq').primaryKey({ autoIncrement: true }),
+  leadId: text('lead_id').notNull(),
+  clientLeadId: text('client_lead_id').notNull(),
+  revision: integer('revision').notNull(), orgId: text('org_id').notNull(), eventId: text('event_id').notNull(),
+  eventName: text('event_name').notNull(), capturedById: text('captured_by_id').notNull(), capturedAt: integer('captured_at').notNull(),
+  fullName: text('full_name'), companyName: text('company_name'), primaryPhone: text('primary_phone'), primaryEmail: text('primary_email'),
+  temperature: text('temperature'), interest: text('interest'), note: text('note'), createdAt: createdAt(),
+}, (t) => [uniqueIndex('erpnext_outbox_lead_revision_idx').on(t.leadId, t.revision), index('erpnext_outbox_org_seq_idx').on(t.orgId, t.seq)]);
